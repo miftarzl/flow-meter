@@ -1,0 +1,360 @@
+# Product Requirements Document
+## Aplikasi Monitoring Flow Meter dan Pembayaran PDAM
+
+**Status:** Draft v1.0  
+**Platform:** Mobile User App dan Responsive Web Admin Dashboard  
+**Target pengguna:** Pelanggan PDAM, Admin Operasional, Superadmin
+
+**Referensi UX:** Struktur navigasi dan pola dashboard mengacu secara konseptual pada user manual serta contoh dashboard Comcore yang diberikan. Produk tidak harus menyalin tampilan atau istilahnya secara persis.
+
+## 1. Ringkasan Produk
+
+Aplikasi ini menyediakan pemantauan pemakaian air dari flow meter secara harian, akses pembayaran tagihan PDAM, serta dashboard operasional untuk memantau kondisi perangkat dan pelanggan. Data flow meter diperbarui satu kali sehari. Sistem juga memantau level baterai perangkat dan mengirim alarm kepada admin ketika baterai berada di bawah ambang batas.
+
+## 2. Tujuan dan Sasaran
+
+- Memberikan pelanggan visibilitas pemakaian air harian.
+- Memudahkan pembayaran tagihan PDAM dari mobile app.
+- Memusatkan pemantauan flow meter, baterai, status perangkat, dan alarm pada dashboard admin.
+- Menyediakan autentikasi OTP yang aman untuk login dan perubahan password.
+- Mengurangi keterlambatan penanganan perangkat dengan notifikasi baterai rendah.
+
+## 3. Ruang Lingkup MVP
+
+### Termasuk
+
+- Mobile app pelanggan.
+- Responsive web dashboard admin yang optimal untuk desktop, tablet, dan mobile browser.
+- Login menggunakan OTP.
+- Reset password menggunakan OTP email, old password, new password, dan confirmation password.
+- Grafik dan ringkasan flow harian.
+- Pembayaran tagihan PDAM.
+- Monitoring baterai dan status perangkat.
+- Alarm baterai rendah ke admin.
+- Role Superadmin dan Admin.
+- Pembuatan serta pengelolaan role Admin oleh Superadmin.
+- Audit log untuk aktivitas penting.
+- User manual di dalam admin dashboard untuk penggunaan dashboard admin dan mobile app user.
+- User manual di dalam mobile app user yang hanya berisi panduan aplikasi user.
+
+### Di luar MVP, untuk roadmap berikutnya
+
+- Data flow real-time per menit. Fitur ini ditunda setelah MVP dan akan dipertimbangkan pada fase pengembangan berikutnya.
+- Prediksi kebocoran berbasis machine learning.
+- Integrasi multi-provider pembayaran sebelum provider dipilih.
+- Dukungan multi-kota/PDAM sebelum struktur tarif dan wilayah ditentukan.
+
+### Batasan MVP terkait frekuensi data
+
+- MVP hanya menampilkan data flow yang diperbarui satu kali sehari.
+- Sistem wajib menampilkan timestamp pembaruan terakhir agar user dan admin mengetahui kesegaran data.
+- Arsitektur ingestion tetap disiapkan agar pada fase berikutnya dapat mendukung data real-time per menit tanpa mengubah modul mobile secara besar-besaran.
+- Tidak ada klaim atau label “real-time” pada UI MVP.
+
+## 4. Role dan Hak Akses
+
+| Role | Hak akses utama |
+|---|---|
+| User/Pelanggan | Melihat flow dan histori, melihat tagihan, membayar PDAM, melihat profil, reset password |
+| Admin | Melihat seluruh data pelanggan/perangkat sesuai cakupan, memantau flow dan baterai, menerima/menangani alarm, melihat pembayaran, serta CRUD data User/Pelanggan. Admin tidak dapat CRUD akun Admin atau Superadmin. |
+| Superadmin | Seluruh hak Admin, CRUD akun Admin dan User/Pelanggan, mengelola role/permission, cakupan wilayah, konfigurasi ambang alarm, dan audit log. |
+
+### Matriks akses manajemen akun
+
+| Aksi | Superadmin | Admin |
+|---|---:|---:|
+| Create Admin | Ya | Tidak |
+| Read Admin | Ya | Tidak, kecuali data terbatas bila diperlukan operasional |
+| Update Admin | Ya | Tidak |
+| Delete Admin | Dengan approval policy internal/audit log | Tidak |
+| Create User | Ya | Ya |
+| Read User | Ya | Ya, sesuai scope wilayah/perangkat |
+| Update User | Ya | Ya, sesuai scope wilayah/perangkat |
+| Delete User | Ya, setelah validasi alasan dan audit log | Mengajukan permintaan, tidak dapat menghapus langsung |
+
+## 5. User Stories Prioritas
+
+- Sebagai pelanggan, saya ingin melihat pemakaian air hari ini dan histori agar dapat memahami penggunaan air.
+- Sebagai pelanggan, saya ingin membayar tagihan PDAM dari aplikasi agar tidak perlu berpindah kanal.
+- Sebagai pelanggan, saya ingin login dengan OTP agar akses akun aman dan praktis.
+- Sebagai pelanggan, saya ingin mengubah password setelah verifikasi OTP email agar akun tetap terlindungi.
+- Sebagai admin, saya ingin melihat perangkat dengan baterai rendah agar dapat menindaklanjuti penggantian atau pengecekan.
+- Sebagai admin, saya ingin menerima alarm dan mengubah statusnya menjadi acknowledged/resolved agar tindak lanjut dapat dilacak.
+- Sebagai superadmin, saya ingin membuat admin dan mengatur permission agar akses sesuai tanggung jawab.
+- Sebagai admin, saya ingin membuat akun user dari data pelanggan agar user tidak perlu registrasi sendiri.
+- Sebagai user baru, saya wajib memverifikasi email dan mengganti password saat login pertama.
+
+## 6. Kebutuhan Fungsional
+
+### 6.1 Mobile App User
+
+1. **Registrasi dan login**
+   - Akun user dibuat oleh Admin dari menu Customer/User Management; tidak ada registrasi mandiri pada MVP.
+   - Admin memasukkan nama, nomor pelanggan, email, nomor handphone, alamat/wilayah, dan meter yang terhubung.
+   - Sistem mengirim undangan atau credential awal ke email user.
+   - Pada login pertama, user wajib memverifikasi email menggunakan OTP yang dikirim ke email terdaftar.
+   - Setelah email terverifikasi, sistem langsung memaksa user masuk ke Change Password.
+   - User harus mengganti password sementara sebelum dapat mengakses beranda.
+   - OTP memiliki masa berlaku, batas percobaan, dan cooldown pengiriman ulang.
+   - OTP memiliki masa berlaku, batas percobaan, dan cooldown pengiriman ulang.
+
+2. **Beranda**
+   - Menampilkan flow hari berjalan, tanggal/waktu pembaruan terakhir, total pemakaian periode berjalan, dan status perangkat.
+   - Menampilkan status tagihan dan shortcut pembayaran.
+
+3. **Monitoring flow**
+   - Grafik flow harian.
+   - Histori minimal per hari dan filter periode.
+   - State khusus jika data belum diperbarui, gagal dibaca, atau perangkat offline.
+   - Menampilkan satuan flow yang konsisten dan dikonfigurasi oleh sistem.
+
+4. **Pembayaran PDAM**
+   - Menampilkan nomor pelanggan, periode, nominal, denda bila ada, dan total pembayaran.
+   - User memilih metode pembayaran yang tersedia.
+   - Sistem membuat transaksi dan mengarahkan user ke payment gateway/API pembayaran PDAM.
+   - Pembayaran diproses otomatis oleh provider; user tidak perlu memasukkan bukti transfer atau menunggu verifikasi manual.
+   - Status transaksi diperbarui otomatis melalui webhook/callback provider.
+   - Menampilkan status pending, berhasil, gagal, atau kedaluwarsa.
+   - Setelah provider mengonfirmasi pembayaran berhasil, tagihan otomatis ditandai lunas dan saldo/status pelanggan diperbarui.
+   - Riwayat pembayaran dan invoice/receipt digital tersedia di aplikasi.
+
+5. **Profil dan reset password**
+   - Profil menampilkan data akun dan nomor pelanggan.
+   - Alur reset password dari profil: kirim OTP ke email terdaftar, verifikasi OTP, masukkan old password, new password, dan confirm new password.
+   - Password baru harus memenuhi kebijakan minimum dan tidak boleh sama dengan password lama.
+   - Jika old password salah, perubahan ditolak dan dicatat.
+
+6. **User manual aplikasi**
+   - Menu Help/User Manual hanya menampilkan panduan aplikasi user.
+   - Isi minimal: login pertama, verifikasi email, ganti password, melihat flow, histori, pembayaran PDAM, profil, dan reset password.
+   - Panduan dapat berupa artikel, gambar/screenshot, FAQ, dan pencarian.
+
+### 6.2 Responsive Web Admin Dashboard
+
+1. **Dashboard overview**
+   - Jumlah total user, perangkat aktif/offline, total flow hari ini, perangkat baterai rendah, dan alarm terbuka.
+   - Filter wilayah, status perangkat, periode, dan status alarm.
+
+2. **Monitoring perangkat**
+   - Daftar perangkat dengan user, lokasi, last sync, flow terakhir, level baterai, dan status koneksi.
+   - Detail perangkat menampilkan histori flow, histori baterai, histori sinkronisasi, dan alarm terkait.
+
+3. **Alarm baterai**
+   - Alarm dibuat ketika baterai berada di bawah threshold yang dikonfigurasi.
+   - Notifikasi dikirim ke admin yang memiliki cakupan perangkat terkait.
+   - Status alarm: Open, Acknowledged, Resolved, dan Snoozed.
+   - Setiap perubahan status menyimpan actor, waktu, dan catatan.
+   - Sistem mencegah alarm duplikat untuk kondisi yang sama dalam periode konfigurasi.
+
+4. **Manajemen admin dan role**
+   - Hanya Superadmin yang dapat membuat, menonaktifkan, atau mengatur admin.
+   - Permission minimal: view dashboard, view user, view device, manage alarm, view payment, manage admin, configure threshold.
+   - Admin dapat dibatasi berdasarkan wilayah atau kelompok perangkat.
+
+5. **Customer/User Management**
+   - Admin dapat membuat akun user baru dan menghubungkan user dengan nomor pelanggan serta flow meter.
+   - Admin dapat mengirim ulang undangan/verifikasi email, menonaktifkan akun, membuka detail user, dan mereset status first-login.
+   - Password sementara dibuat sistem dan tidak ditampilkan kembali setelah dibuat.
+   - Admin dapat melakukan import user secara batch melalui template CSV/XLSX dengan validasi duplikasi.
+   - Setiap perubahan data user dan meter tercatat di audit log.
+
+7. **Delete request dan approval**
+   - Admin tidak memiliki tombol delete langsung untuk user.
+   - Admin mengajukan Delete Request dari detail user dengan wajib mengisi notes/alasan penghapusan.
+   - Request menyimpan requester, user target, tanggal pengajuan, alasan, dan data pendukung bila ada.
+   - Superadmin menerima notifikasi dan dapat melihat detail request.
+   - Superadmin dapat Approve atau Reject dengan catatan keputusan.
+   - Jika disetujui, sistem menonaktifkan atau menghapus user sesuai kebijakan retensi data; status request menjadi Approved/Completed.
+   - Jika ditolak, user tetap aktif; status menjadi Rejected dan alasan penolakan tercatat.
+   - Admin dapat melihat status request yang diajukan, tetapi tidak dapat mengubah keputusan Superadmin.
+   - Semua tahapan approval wajib masuk audit log dan tidak boleh dihapus.
+
+6. **User manual admin**
+   - Admin dashboard memiliki menu User Manual/Operational Guide yang dapat dibuka dari header atau menu bantuan.
+   - Isi minimal: Home, Customer/User, Area/Organization, Device/Meter, Gateway, Alarm Records, Data Reports, User Center, role/permission, pembuatan user, alarm, dan troubleshooting.
+   - Superadmin dapat mengelola artikel, kategori, urutan menu, dan status publish.
+   - Admin dapat mengakses panduan dashboard admin dan panduan mobile app user dari satu pusat bantuan.
+
+5. **Pembayaran dan rekonsiliasi**
+   - Admin dapat melihat daftar transaksi dan status pembayaran secara otomatis.
+   - Admin tidak perlu memverifikasi bukti transfer manual.
+   - Admin tidak dapat mengubah status berhasil secara manual; koreksi hanya melalui proses rekonsiliasi resmi dengan audit trail.
+   - Sistem menyediakan rekonsiliasi antara transaksi internal, callback provider, dan settlement report.
+
+## 7. Alur Autentikasi dan Keamanan
+
+### Login OTP melalui email
+
+1. User memasukkan identifier.
+2. Sistem memvalidasi akun dan mengirim OTP ke email terdaftar.
+3. User memasukkan OTP.
+4. Sistem membuat access/refresh session.
+5. OTP tidak disimpan dalam bentuk plaintext dan memiliki expiry.
+
+### Reset password
+
+1. User memilih reset password.
+2. Sistem mengirim OTP ke email terdaftar.
+3. User memasukkan dan memverifikasi OTP.
+4. User memasukkan old password, new password, dan confirm new password.
+5. Sistem memvalidasi seluruh field lalu mengganti password.
+6. Semua sesi aktif dapat diinvalidasi setelah password berhasil diubah.
+
+### First login user
+
+1. Admin membuat akun user dan sistem mengirim email undangan.
+2. User memasukkan email serta credential sementara.
+3. Sistem mengirim OTP ke email terdaftar.
+4. User memverifikasi email.
+5. Sistem memblokir menu utama dan mengarahkan user ke Change Password.
+6. User memasukkan old password/password sementara, new password, dan confirm new password.
+7. Setelah berhasil, flag `must_change_password` dihapus dan user dapat mengakses aplikasi.
+8. Jika gagal, user tetap berada dalam status first-login dan tidak dapat melewati halaman tersebut.
+
+## 8. Data dan Integrasi
+
+Entitas inti: User, Customer Account, Flow Meter Device, Daily Flow Reading, Battery Reading, Invoice, Payment Transaction, Alarm, Admin, Role, Permission, Audit Log, dan OTP Challenge.
+
+Integrasi yang dibutuhkan:
+
+- API atau gateway penerimaan data flow meter harian.
+- Service email OTP.
+- Push notification service untuk alarm.
+- Payment gateway/kanal pembayaran PDAM.
+- API master pelanggan dan tagihan PDAM jika tersedia.
+
+## 9. Non-Functional Requirements
+
+- Data flow harian tersedia setelah proses ingestion sukses dan menampilkan timestamp update.
+- Semua endpoint memakai HTTPS dan otorisasi berbasis token.
+- Data sensitif dienkripsi saat transit dan saat tersimpan sesuai kebijakan keamanan.
+- Rate limit untuk OTP dan login, serta audit log untuk aktivitas administratif.
+- Dashboard menampilkan state loading, empty, error, offline, dan stale data.
+- Backup dan monitoring job ingestion, notifikasi, serta payment callback.
+- Aksesibilitas dasar: kontras memadai, label jelas, dan ukuran teks dapat dibaca.
+
+## 10. Acceptance Criteria MVP
+
+- User dapat login dengan OTP yang valid dan ditolak jika expired/salah melebihi batas.
+- User dapat melihat flow harian beserta waktu pembaruan terakhir.
+- User dapat menyelesaikan pembayaran tanpa mengunggah bukti transfer dan menerima status otomatis dari gateway.
+- User hanya dapat mengubah password setelah OTP email valid dan old password benar.
+- Admin dapat melihat daftar perangkat dan level baterainya.
+- Alarm dibuat dan dikirim saat baterai melewati threshold.
+- Admin dapat acknowledge dan resolve alarm dengan audit trail.
+- Superadmin dapat membuat admin, memberi permission, menonaktifkan admin, dan membatasi cakupan akses.
+- Data user tidak dapat diakses oleh role atau admin di luar scope permission/wilayah.
+- Superadmin dapat CRUD akun Admin dan User, sedangkan Admin hanya dapat CRUD User sesuai scope.
+- Admin tidak dapat menghapus User secara langsung; penghapusan harus melalui Delete Request dengan notes alasan.
+- Superadmin dapat menyetujui atau menolak Delete Request, dan seluruh keputusan tersimpan di audit log.
+
+## 11. KPI Awal
+
+- Persentase perangkat yang berhasil mengirim data harian.
+- Persentase data harian tersedia sesuai SLA.
+- Waktu rata-rata dari baterai rendah sampai alarm ditangani.
+- Tingkat keberhasilan pembayaran.
+- Jumlah login/reset password gagal karena OTP.
+- MAU dan penggunaan halaman monitoring.
+
+## 12. Risiko dan Keputusan yang Perlu Dikonfirmasi
+
+1. Seluruh OTP login, verifikasi first login, dan reset password dikirim melalui email.
+2. Provider transactional email perlu dipilih berdasarkan deliverability, biaya, dan dukungan wilayah.
+3. Nilai threshold baterai rendah dan durasi hysteresis agar alarm tidak berulang.
+4. Satuan flow dan format perhitungan pemakaian.
+5. Provider payment gateway dan mekanisme callback.
+6. Apakah admin dashboard benar-benar mobile-only atau juga memerlukan web responsive.
+7. Wilayah akses admin dan struktur organisasi PDAM.
+8. SLA data flow harian dan kebijakan retensi histori.
+
+## 13. Rekomendasi Tech Stack
+
+### Arsitektur
+
+Gunakan arsitektur frontend-backend terpisah dengan API-first approach. Frontend web admin dan mobile user tidak mengakses database secara langsung; seluruh business logic, autentikasi, otorisasi, pembayaran, ingestion flow, alarm, dan audit log berada di backend API. Backend dapat dimulai sebagai modular monolith agar efisien untuk MVP, lalu dipisah menjadi service terpisah bila volume meningkat. Proses ingestion flow harian, pengiriman notifikasi, dan payment callback dijalankan sebagai background job.
+
+### Mobile app user
+
+- **Framework:** Flutter dengan Dart.
+- **Alasan:** satu codebase untuk Android dan iOS, cocok untuk aplikasi user, komponen UI konsisten, serta mendukung grafik dan push notification.
+- **State management:** Riverpod.
+- **Routing:** go_router.
+- **Networking:** Dio dengan interceptor untuk token refresh dan error handling.
+- **Secure storage:** flutter_secure_storage untuk access/refresh token.
+- **Grafik:** fl_chart atau Syncfusion Flutter Charts jika kebutuhan analitik lebih kompleks.
+- **Push notification:** Firebase Cloud Messaging.
+- **Monitoring mobile:** Firebase Crashlytics dan Firebase Analytics.
+
+### Responsive web admin dashboard
+
+- **Framework:** Next.js dengan TypeScript.
+- **UI:** Tailwind CSS dengan component library seperti shadcn/ui.
+- **Data fetching:** TanStack Query.
+- **Chart:** Apache ECharts atau Recharts.
+- **Table:** TanStack Table dengan server-side pagination, sorting, dan filtering.
+- **Responsive behavior:** desktop-first untuk operasional, tetapi wajib usable pada tablet dan mobile browser. Tabel kompleks menggunakan horizontal scroll, prioritas kolom, atau card layout pada layar kecil.
+
+### Backend API
+
+- **Framework:** NestJS dengan TypeScript.
+- **Pemisahan aplikasi:** repository dan deployment backend terpisah dari frontend web serta mobile app.
+- **API:** REST untuk mobile app dan integrasi eksternal; OpenAPI/Swagger sebagai kontrak API.
+- **ORM:** Prisma.
+- **Authentication:** access token JWT berumur pendek, refresh token ter-rotasi, OTP challenge terpisah, dan RBAC berbasis permission.
+- **Validation:** class-validator atau Zod pada boundary API.
+- **Job processing:** BullMQ dengan Redis untuk OTP delivery, ingestion harian, alarm, retry, dan notifikasi.
+- **Email OTP:** provider transactional email seperti SendGrid, Mailgun, atau Amazon SES; pilih berdasarkan wilayah, biaya, dan deliverability.
+- **Payment:** adapter layer ke payment gateway/API PDAM agar provider dapat diganti tanpa mengubah domain pembayaran; wajib mendukung webhook/callback dan idempotency.
+
+### Database dan penyimpanan
+
+- **Database utama:** PostgreSQL.
+- **Alasan:** transaksi pembayaran, role/permission, audit log, dan relasi pelanggan-perangkat membutuhkan konsistensi relasional.
+- **Cache dan queue:** Redis.
+- **Object storage:** Amazon S3 atau kompatibel S3 untuk bukti pembayaran, export, dan file operasional.
+- **Time-series:** mulai dengan tabel PostgreSQL terpartisi berdasarkan tanggal; pertimbangkan TimescaleDB bila volume telemetry meningkat signifikan.
+
+### Infrastruktur dan delivery
+
+- **Cloud:** AWS sebagai pilihan awal.
+- **Compute:** ECS Fargate untuk API dan worker; RDS PostgreSQL; ElastiCache Redis; S3; CloudFront bila diperlukan.
+- **Container:** Docker.
+- **CI/CD:** GitHub Actions.
+- **Infrastructure as Code:** Terraform.
+- **Observability:** Sentry untuk error aplikasi, CloudWatch untuk log/metric, dan OpenTelemetry bila tracing lintas service diperlukan.
+- **Secrets:** AWS Secrets Manager atau Parameter Store.
+
+### Kontrak komunikasi frontend-backend
+
+- Frontend web dan mobile hanya berkomunikasi melalui REST API yang terdokumentasi dengan OpenAPI.
+- Backend menjadi sumber kebenaran untuk RBAC, scope wilayah, status pembayaran, status alarm, dan validasi data.
+- API memakai versioning, misalnya `/api/v1`.
+- Environment frontend dan backend dipisahkan untuk local, staging, dan production.
+- CORS, token policy, rate limit, dan error response dikonfigurasi di backend.
+
+### Keamanan
+
+- TLS untuk seluruh komunikasi.
+- Hash password dengan Argon2id atau bcrypt dengan cost yang sesuai.
+- OTP disimpan sebagai hash dengan TTL, bukan plaintext.
+- Rate limiting berbasis identifier dan device/IP untuk login serta OTP.
+- RBAC dan scope wilayah diterapkan di backend, bukan hanya disembunyikan di UI.
+- Audit log immutable untuk perubahan role, password, alarm, payment status, dan konfigurasi threshold.
+- Database backup otomatis, point-in-time recovery, dan uji restore berkala.
+
+### Rekomendasi lingkungan
+
+| Lingkungan | Tujuan | Komponen minimum |
+|---|---|---|
+| Local | Pengembangan | Docker Compose, PostgreSQL, Redis, mock email/payment |
+| Staging | QA dan UAT | Infrastruktur mirip production, sandbox payment, test notification |
+| Production | Operasional | ECS, RDS Multi-AZ bila dibutuhkan, Redis, S3, monitoring, backup |
+
+### Alasan pemilihan keseluruhan
+
+Kombinasi Flutter, NestJS, PostgreSQL, Redis, dan AWS memberi keseimbangan antara kecepatan MVP, keamanan, kemudahan perekrutan tim, serta jalur skalabilitas. PostgreSQL menangani data bisnis dan pembayaran, sedangkan Redis/BullMQ menangani proses asynchronous seperti OTP, ingestion, alarm, dan retry tanpa membebani request utama.
+
+### Struktur modul backend yang disarankan
+
+`auth`, `users`, `customers`, `devices`, `flow-readings`, `battery-readings`, `alarms`, `billing`, `payments`, `notifications`, `roles-permissions`, `audit-logs`, dan `ingestion`.
