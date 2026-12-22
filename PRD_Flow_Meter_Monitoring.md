@@ -34,8 +34,8 @@ Aplikasi ini menyediakan pemantauan pemakaian air dari flow meter secara harian,
 - Role Superadmin dan Admin.
 - Pembuatan serta pengelolaan role Admin oleh Superadmin.
 - Audit log untuk aktivitas penting.
-- User manual di dalam admin dashboard untuk penggunaan dashboard admin dan mobile app user.
-- User manual di dalam mobile app user yang hanya berisi panduan aplikasi user.
+- Tautan panduan dari dashboard Admin ke situs web panduan mandiri berisi panduan Admin dan aplikasi pelanggan.
+- Tautan panduan dari mobile app pelanggan ke bagian pelanggan pada situs web panduan mandiri; pelanggan tidak dapat melihat panduan Admin.
 
 ### Di luar MVP, untuk roadmap berikutnya
 
@@ -125,9 +125,8 @@ Aplikasi ini menyediakan pemantauan pemakaian air dari flow meter secara harian,
    - Jika old password salah, perubahan ditolak dan dicatat.
 
 6. **User manual aplikasi**
-   - Menu Help/User Manual hanya menampilkan panduan aplikasi user.
-   - Isi minimal: login pertama, verifikasi email, ganti password, melihat flow, histori, pembayaran PDAM, profil, dan reset password.
-   - Panduan dapat berupa artikel, gambar/screenshot, FAQ, dan pencarian.
+   - Menu Panduan membuka situs web panduan mandiri pada bagian aplikasi pelanggan, terpisah dari dashboard.
+   - Isi, struktur artikel, pencarian, dan kriteria akses mengikuti [PRD Situs Panduan Flow Meter](PRD_Panduan_Web_Flow_Meter.md).
 
 ### 6.2 Responsive Web Admin Dashboard
 
@@ -154,7 +153,12 @@ Aplikasi ini menyediakan pemantauan pemakaian air dari flow meter secara harian,
 5. **Customer/User Management**
    - Admin dapat membuat akun user baru dan menghubungkan user dengan nomor pelanggan serta flow meter.
    - Admin dapat mengirim ulang undangan/verifikasi email, menonaktifkan akun, membuka detail user, dan mereset status first-login.
-   - Password sementara dibuat sistem dan tidak ditampilkan kembali setelah dibuat.
+   - Admin dapat memicu reset password user secara langsung dari halaman detail user.
+   - Saat reset, Admin dapat menetapkan password default sementara sesuai kebijakan password sistem.
+   - Password default hanya ditampilkan sekali kepada Admin setelah konfirmasi reset dan tidak dapat dilihat kembali.
+   - Sistem mengirim notifikasi reset ke email user terdaftar tanpa mengirim password dalam email.
+   - Reset password oleh Admin membatalkan sesi aktif user dan mengaktifkan flag `must_change_password`.
+   - Pada login berikutnya, User wajib mengganti password default sebelum dapat mengakses aplikasi.
    - Admin dapat melakukan import user secara batch melalui template CSV/XLSX dengan validasi duplikasi.
    - Setiap perubahan data user dan meter tercatat di audit log.
 
@@ -170,10 +174,9 @@ Aplikasi ini menyediakan pemantauan pemakaian air dari flow meter secara harian,
    - Semua tahapan approval wajib masuk audit log dan tidak boleh dihapus.
 
 6. **User manual admin**
-   - Admin dashboard memiliki menu User Manual/Operational Guide yang dapat dibuka dari header atau menu bantuan.
-   - Isi minimal: Home, Customer/User, Area/Organization, Device/Meter, Gateway, Alarm Records, Data Reports, User Center, role/permission, pembuatan user, alarm, dan troubleshooting.
-   - Superadmin dapat mengelola artikel, kategori, urutan menu, dan status publish.
-   - Admin dapat mengakses panduan dashboard admin dan panduan mobile app user dari satu pusat bantuan.
+   - Menu Panduan pada dashboard membuka situs web panduan mandiri di alamat terpisah.
+   - Admin dapat mengakses panduan operasional dan aplikasi pelanggan; Superadmin juga dapat mengakses panduan khusus Superadmin.
+   - Cakupan bab, prosedur, pengelolaan konten, dan aturan akses mengikuti [PRD Situs Panduan Flow Meter](PRD_Panduan_Web_Flow_Meter.md).
 
 5. **Pembayaran dan rekonsiliasi**
    - Admin dapat melihat daftar transaksi dan status pembayaran secara otomatis.
@@ -235,6 +238,17 @@ Aplikasi ini menyediakan pemantauan pemakaian air dari flow meter secara harian,
 7. Setelah berhasil, flag `must_change_password` dihapus dan user dapat mengakses aplikasi.
 8. Jika gagal, user tetap berada dalam status first-login dan tidak dapat melewati halaman tersebut.
 
+### Admin reset password user
+
+1. Admin membuka detail User dan memilih Reset password.
+2. Admin memasukkan password default sementara atau menggunakan generator password sesuai kebijakan sistem.
+3. Sistem menampilkan konfirmasi bahwa semua sesi User akan dibatalkan.
+4. Setelah disetujui, password User diganti menjadi password default dan flag `must_change_password` diaktifkan.
+5. User login menggunakan password default tersebut.
+6. Sistem langsung mengarahkan User ke Change Password dan memblokir akses ke menu utama.
+7. User memasukkan password baru dan confirmation password.
+8. Setelah berhasil, password default tidak dapat digunakan lagi dan flag `must_change_password` dihapus.
+
 ## 8. Data dan Integrasi
 
 Entitas inti: User, Customer Account, Flow Meter Device, Daily Flow Reading, Battery Reading, Invoice, Payment Transaction, Alarm, Admin, Role, Permission, Audit Log, dan OTP Challenge.
@@ -269,6 +283,7 @@ Integrasi yang dibutuhkan:
 - Superadmin dapat membuat admin, memberi permission, menonaktifkan admin, dan membatasi cakupan akses.
 - Data user tidak dapat diakses oleh role atau admin di luar scope permission/wilayah.
 - Superadmin dapat CRUD akun Admin dan User, sedangkan Admin hanya dapat CRUD User sesuai scope.
+- Admin dan Superadmin dapat memicu reset password User dengan password default sementara; User wajib menggantinya pada login berikutnya.
 - Admin tidak dapat menghapus User secara langsung; penghapusan harus melalui Delete Request dengan notes alasan.
 - Superadmin dapat menyetujui atau menolak Delete Request, dan seluruh keputusan tersimpan di audit log.
 
