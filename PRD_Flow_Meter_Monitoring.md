@@ -183,6 +183,30 @@ Aplikasi ini menyediakan pemantauan pemakaian air dari flow meter secara harian,
 
 ## 7. Alur Autentikasi dan Keamanan
 
+### Kebijakan percobaan login
+
+- User mendapat maksimal 3 kali percobaan password salah secara berurutan.
+- Setelah percobaan ke-3 gagal, akun dikunci sementara selama 15 menit.
+- Selama lockout, login dengan password yang benar tetap ditolak dan user melihat waktu tunggu yang tersisa.
+- Setelah 15 menit, akun dapat mencoba login kembali dan counter percobaan direset.
+- Jika login berhasil sebelum lockout, counter percobaan salah direset menjadi nol.
+- Rate limit diterapkan berdasarkan kombinasi account, device, dan IP untuk mengurangi brute force.
+- Setiap percobaan gagal dan lockout dicatat dalam audit/security log.
+- Superadmin dapat melakukan unlock manual hanya dengan alasan dan audit log.
+
+### Perlindungan DDoS dan abuse
+
+- Frontend web dan API ditempatkan di belakang CDN/WAF, misalnya CloudFront dan AWS WAF.
+- Terapkan rate limit berlapis pada endpoint login, OTP, reset password, payment, dan endpoint publik.
+- Rate limit login dibatasi berdasarkan account, IP, device fingerprint, dan kombinasi identifier; jangan hanya berdasarkan IP.
+- Gunakan CAPTCHA atau challenge tambahan jika pola request terdeteksi mencurigakan.
+- Endpoint OTP memiliki cooldown pengiriman dan batas harian agar email tidak disalahgunakan.
+- Backend hanya menerima request HTTPS dengan validasi payload, ukuran body, timeout, dan connection limit.
+- Gunakan queue untuk email OTP, notifikasi, ingestion, dan payment callback agar request burst tidak langsung membebani API.
+- Supabase PostgreSQL diakses melalui connection pooling dan query menggunakan index serta pagination.
+- API memiliki health check, monitoring latency/error rate, alerting, dan auto-scaling berdasarkan CPU, memory, serta request rate.
+- Log keamanan menyimpan pola IP, user-agent, endpoint, status response, dan correlation ID tanpa menyimpan password atau OTP plaintext.
+
 ### Login OTP melalui email
 
 1. User memasukkan identifier.
@@ -272,7 +296,7 @@ Integrasi yang dibutuhkan:
 
 ### Arsitektur
 
-Gunakan arsitektur frontend-backend terpisah dengan API-first approach. Frontend web admin dan mobile user tidak mengakses database secara langsung; seluruh business logic, autentikasi, otorisasi, pembayaran, ingestion flow, alarm, dan audit log berada di backend API. Backend dapat dimulai sebagai modular monolith agar efisien untuk MVP, lalu dipisah menjadi service terpisah bila volume meningkat. Proses ingestion flow harian, pengiriman notifikasi, dan payment callback dijalankan sebagai background job.
+Gunakan arsitektur frontend-backend terpisah dengan API-first approach. Frontend web admin dan mobile user tidak mengakses database secara langsung; seluruh business logic, autentikasi, otorisasi, pembayaran, ingestion flow, alarm, dan audit log berada di backend API. Backend menggunakan modular monolith yang terstruktur agar mudah dipelihara dan dapat dipisah menjadi service terpisah bila volume meningkat. Proses ingestion flow harian, pengiriman notifikasi, dan payment callback dijalankan sebagai background job.
 
 ### Mobile app user
 
@@ -309,21 +333,21 @@ Gunakan arsitektur frontend-backend terpisah dengan API-first approach. Frontend
 
 ### Database dan penyimpanan
 
-- **Database utama:** PostgreSQL.
-- **Alasan:** transaksi pembayaran, role/permission, audit log, dan relasi pelanggan-perangkat membutuhkan konsistensi relasional.
+- **Database utama:** Supabase PostgreSQL.
+- **Alasan:** PostgreSQL managed melalui Supabase cocok untuk transaksi pembayaran, role/permission, audit log, dan relasi pelanggan-perangkat; backup, dashboard, dan operasional database lebih praktis.
 - **Cache dan queue:** Redis.
-- **Object storage:** Amazon S3 atau kompatibel S3 untuk bukti pembayaran, export, dan file operasional.
+- **Object storage:** Supabase Storage untuk receipt, export, manual, dan file operasional; S3 dapat digunakan bila kebutuhan storage meningkat.
 - **Time-series:** mulai dengan tabel PostgreSQL terpartisi berdasarkan tanggal; pertimbangkan TimescaleDB bila volume telemetry meningkat signifikan.
 
 ### Infrastruktur dan delivery
 
-- **Cloud:** AWS sebagai pilihan awal.
+- **Cloud:** AWS atau cloud provider pilihan untuk frontend/backend; Supabase digunakan sebagai platform managed database dan storage.
 - **Compute:** ECS Fargate untuk API dan worker; RDS PostgreSQL; ElastiCache Redis; S3; CloudFront bila diperlukan.
 - **Container:** Docker.
 - **CI/CD:** GitHub Actions.
 - **Infrastructure as Code:** Terraform.
 - **Observability:** Sentry untuk error aplikasi, CloudWatch untuk log/metric, dan OpenTelemetry bila tracing lintas service diperlukan.
-- **Secrets:** AWS Secrets Manager atau Parameter Store.
+- **Secrets:** Secret manager cloud atau environment secret manager; Supabase URL dan service role key tidak boleh diekspos ke frontend.
 
 ### Kontrak komunikasi frontend-backend
 
@@ -353,7 +377,7 @@ Gunakan arsitektur frontend-backend terpisah dengan API-first approach. Frontend
 
 ### Alasan pemilihan keseluruhan
 
-Kombinasi Flutter, NestJS, PostgreSQL, Redis, dan AWS memberi keseimbangan antara kecepatan MVP, keamanan, kemudahan perekrutan tim, serta jalur skalabilitas. PostgreSQL menangani data bisnis dan pembayaran, sedangkan Redis/BullMQ menangani proses asynchronous seperti OTP, ingestion, alarm, dan retry tanpa membebani request utama.
+Kombinasi Flutter, Next.js, NestJS, PostgreSQL, Redis, dan AWS memberi pemisahan frontend-backend yang jelas, type safety, keamanan, kemudahan pengembangan fitur kompleks, serta jalur skalabilitas. PostgreSQL menangani data bisnis dan pembayaran, sedangkan Redis/BullMQ menangani proses asynchronous seperti OTP, ingestion, alarm, dan retry tanpa membebani request utama.
 
 ### Struktur modul backend yang disarankan
 
