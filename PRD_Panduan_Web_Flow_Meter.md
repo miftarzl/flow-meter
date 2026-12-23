@@ -91,9 +91,10 @@ Artikel prosedural tidak boleh berhenti pada daftar fitur. Semua alur di bagian 
 | Pemakaian dan histori | Cara membuka grafik, memilih rentang tanggal, membaca volume harian dibanding angka meter kumulatif, melihat hari tanpa data, dan menyadari data diperbarui satu kali sehari. Tidak ada klaim data per menit. |
 | Detail meter | Arti ID/nomor meter, status koneksi, komunikasi terakhir, baterai, pembacaan terakhir, serta hubungan satu pelanggan dengan meter yang ditetapkan Admin. Jelaskan kapan menghubungi petugas. |
 | Kondisi dan alarm meter | Arti baterai rendah, meter tidak mengirim data, alarm terbuka/selesai, dan bahwa alarm operasional ditangani Admin. Jangan memberi instruksi pelanggan untuk membuka perangkat sendiri. |
-| Tagihan | Cara melihat periode, nomor tagihan, jatuh tempo, rincian, status belum dibayar/lunas, dan perbedaan pemakaian pada grafik dengan nilai penagihan resmi. |
-| Membayar tagihan | Pilih tagihan, periksa nominal dan nomor pelanggan, pilih kanal dari payment gateway, lanjutkan instruksi kanal, kembali ke aplikasi, lalu tunggu pembaruan status otomatis. Tidak ada unggah bukti transfer atau konfirmasi manual. |
-| Status pembayaran | Arti pending, berhasil, gagal, kedaluwarsa. Cara memuat ulang status, menunggu callback, menghindari pembayaran ulang saat pending, dan menghubungi bantuan jika terdebet tetapi status belum berubah. |
+| Tagihan PAM JAYA | Jelaskan bahwa nominal resmi berasal dari inquiry PAM JAYA/provider berwenang. Tampilkan cara memeriksa nomor pelanggan, nama, periode, jatuh tempo, pokok, denda, biaya lain, biaya kanal, dan total. Terangkan bahwa kelompok pelanggan dan blok pemakaian memengaruhi tarif; grafik flow harian bukan invoice dan tidak dipakai aplikasi untuk menentukan nominal resmi. |
+| Membayar tagihan otomatis | Pilih tagihan aktif, cocokkan identitas/nomor pelanggan dan total, baca biaya kanal, setujui, pilih kanal, selesaikan instruksi provider, lalu kembali ke aplikasi. Pembayaran otomatis diperbarui lewat callback; user tidak mengunggah bukti transfer dan Admin tidak memverifikasi pembayaran manual. |
+| Status pembayaran | Arti pending, berhasil, gagal, kedaluwarsa, dan perlu rekonsiliasi. Saat pending, jangan membayar ulang. Muat ulang status setelah menunggu; jika dana terdebet tetapi status tidak berubah, catat nomor referensi, waktu, kanal, dan hubungi bantuan resmi. Jangan mengirim OTP atau kata sandi. |
+| Biaya dan perbedaan nominal | Bedakan pokok, denda, komponen tagihan resmi, biaya kanal, dan total. Jelaskan bahwa tarif berbeda menurut kelompok/kategori/blok dan ketentuan PAM JAYA yang berlaku. Jika provider tidak mengirim breakdown, arahkan ke kanal resmi PAM JAYA; jangan memakai angka contoh dari artikel sebagai tarif aktual. |
 | Riwayat dan bukti bayar | Cara membuka transaksi lama, melihat tanggal/nominal/referensi, mengunduh atau membagikan bukti bayar digital yang sudah tersedia, dan apa yang ditampilkan saat bukti belum siap. |
 | Notifikasi | Jenis notifikasi pembacaan harian, tagihan, pembayaran, dan informasi meter; cara membuka detail serta arti waktu kejadian dibanding waktu diterima. |
 | Profil dan ubah kata sandi | Cara melihat email terdaftar dan nomor pelanggan. Untuk perubahan dari profil: minta OTP email, verifikasi, isi kata sandi lama, baru, dan konfirmasi; jelaskan kesalahan kata sandi lama/kode salah serta sesi setelah perubahan. |
@@ -113,10 +114,10 @@ Artikel prosedural tidak boleh berhenti pada daftar fitur. Semua alur di bagian 
 ### Contoh detail artikel: “Pembayaran belum berubah menjadi lunas”
 
 1. Buka **Tagihan → Riwayat pembayaran**, pilih transaksi berdasarkan nomor referensi.
-2. Periksa status dan waktu terakhir diperbarui.
-3. Jika **Pending**, tunggu proses provider dan muat ulang status. Jangan membuat transaksi kedua untuk tagihan yang sama saat transaksi pertama masih pending.
-4. Jika **Gagal** atau **Kedaluwarsa**, kembali ke tagihan dan mulai pembayaran baru setelah aplikasi menyatakan aman untuk mencoba lagi.
-5. Jika dana sudah terdebet tetapi status belum berhasil, gunakan **Bantuan** dan sertakan nomor referensi; jangan mengirim OTP atau kata sandi.
+2. Periksa status, kanal, total, periode tagihan, dan waktu pembaruan terakhir.
+3. Jika **Pending**, tunggu provider lalu muat ulang status. Jangan membuat transaksi kedua selama transaksi lama masih aktif.
+4. Jika **Gagal** atau **Kedaluwarsa**, pastikan transaksi lama tidak terdebit dan sudah tidak aktif sebelum memulai pembayaran baru.
+5. Jika dana terdebet tetapi status tetap pending, gunakan **Bantuan** dengan nomor referensi, waktu, kanal, dan nilai transaksi; jangan kirim OTP/kata sandi dan jangan membayar ulang.
 
 **Hasil:** pengguna dapat membedakan transaksi yang masih diproses dari transaksi yang perlu tindak lanjut.
 
@@ -174,7 +175,9 @@ Artikel prosedural tidak boleh berhenti pada daftar fitur. Semua alur di bagian 
 3. Pelanggan hanya melihat dan menemukan artikel pelanggan. Admin melihat artikel Admin dan pelanggan. Superadmin melihat semua bagian. Akses langsung ke URL yang dilarang ditolak dengan benar.
 4. Pencarian, daftar isi, anchor, breadcrumb, artikel terkait, dan navigasi sebelumnya/berikutnya bekerja pada desktop dan mobile.
 5. Pengujian pada lebar 360, 390, 768, dan 1440 px tidak menemukan teks terpotong, gambar menimpa konten, atau tombol yang tidak dapat diakses.
-6. Artikel pembayaran menjelaskan status otomatis dan tidak menawarkan unggah bukti transfer. Artikel flow menegaskan pembaruan satu kali sehari.
+6. Artikel pembayaran menjelaskan inquiry tagihan PAM JAYA/provider resmi, breakdown biaya yang tersedia, biaya kanal, callback otomatis, perlindungan pembayaran ganda, dan tidak menawarkan unggah bukti transfer.
+7. Artikel tidak mencantumkan angka tarif tetap kecuali angka itu merupakan data demo yang diberi label jelas atau konten tarif yang diverifikasi pemilik konten terhadap ketentuan PAM JAYA terkini.
+8. Artikel flow menegaskan pembaruan satu kali sehari dan membedakan grafik pemakaian dari invoice resmi.
 7. Alur login pertama dan reset Admin menjelaskan OTP email serta kewajiban ganti kata sandi setelah kata sandi sementara ditetapkan.
 8. Semua gambar menggunakan data fiktif; review keamanan memeriksa artikel Admin, hasil pencarian, dan file media dari akses pelanggan.
 9. Artikel memiliki pemilik, tanggal pembaruan, dan versi aplikasi. Editor dapat menerbitkan koreksi dan mengembalikan versi sebelumnya.

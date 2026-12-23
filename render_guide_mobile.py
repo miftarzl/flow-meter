@@ -95,3 +95,79 @@ d.line((0, 802, 390, 802), fill="#dce5e8")
 text(d, (24, 814), "← Kembali ke panduan", 13, TEAL, True)
 text(d, (276, 815), "Artikel terkait →", 12, TEAL)
 im.save(OUT / "panduan-mobile-pending.png")
+
+im, d = make_canvas()
+box(d, (0, 0, 390, 64), "#ffffff")
+d.line((0, 64, 390, 64), fill="#dce5e8")
+for yy in (23, 31, 39):
+    d.line((22, yy, 42, yy), fill=NAVY, width=2)
+text(d, (68, 21), "AQUA / FLOW", 16, NAVY, True)
+d.ellipse((340, 21, 354, 35), outline=TEAL, width=2)
+d.line((351, 33, 360, 42), fill=TEAL, width=2)
+text(d, (24, 81), "‹  Pemakaian air", 13, TEAL, True)
+text(d, (24, 113), "Membaca pemakaian", 24, NAVY, True)
+text(d, (24, 145), "air harian", 24, NAVY, True)
+text(d, (24, 183), "Diperbarui 22 Des 2026 · Aplikasi v1.0", 12, MUTED)
+box(d, (24, 216, 366, 352), "#e8f5f4", radius=10)
+text(d, (40, 232), "CONTOH TAMPILAN BERANDA", 11, TEAL, True)
+text(d, (40, 257), "Pemakaian terakhir", 14, INK)
+text(d, (40, 283), "0,82 m³", 25, NAVY, True)
+text(d, (40, 320), "Data 21 Des · diperbarui 22 Des 06.00", 12, MUTED)
+steps = [
+    ("1", "Buka Beranda", "Lihat tanggal di bawah angka pemakaian."),
+    ("2", "Baca satuan m³", "Angka menunjukkan volume pada tanggal itu."),
+    ("3", "Buka Riwayat", "Pilih rentang, ketuk titik grafik harian."),
+]
+for i, (num, title, desc) in enumerate(steps):
+    y = 382 + i * 91
+    box(d, (24, y, 54, y + 30), "#e5f2f1", radius=15)
+    text(d, (34, y + 5), num, 14, TEAL, True)
+    text(d, (68, y - 2), title, 16, INK, True)
+    text(d, (68, y + 23), desc, 12, MUTED)
+    d.line((68, y + 61, 366, y + 61), fill="#dce5e8")
+box(d, (24, 678, 366, 783), "#fff8e8", radius=9)
+text(d, (40, 691), "Jika data hari ini belum ada", 14, "#805c22", True)
+text(d, (40, 718), "Meter mengirim pembacaan sekali sehari.", 12, "#685d48")
+text(d, (40, 741), "Aplikasi menampilkan data terakhir,", 12, "#685d48")
+text(d, (40, 762), "bukan angka nol yang dibuat-buat.", 12, "#685d48")
+box(d, (0, 802, 390, 844), "#ffffff")
+d.line((0, 802, 390, 802), fill="#dce5e8")
+text(d, (24, 814), "← Kembali ke panduan", 13, TEAL, True)
+im.save(OUT / "panduan-mobile-pemakaian.png")
+
+im, d = make_canvas()
+box(d, (0, 0, 390, 64), "#ffffff")
+d.line((0, 64, 390, 64), fill="#dce5e8")
+for yy in (23, 31, 39):
+    d.line((22, yy, 42, yy), fill=NAVY, width=2)
+text(d, (68, 21), "AQUA / FLOW", 16, NAVY, True)
+d.ellipse((340, 21, 354, 35), outline=TEAL, width=2)
+d.line((351, 33, 360, 42), fill=TEAL, width=2)
+text(d, (24, 81), "‹  Akun & keamanan", 13, TEAL, True)
+text(d, (24, 113), "Masuk pertama kali", 25, NAVY, True)
+text(d, (24, 154), "Diperbarui 22 Des 2026 · Aplikasi v1.0", 12, MUTED)
+box(d, (24, 188, 366, 282), "#e8f5f4", radius=10)
+text(d, (40, 202), "SEBELUM MULAI", 11, TEAL, True)
+text(d, (40, 229), "Akun dan meter dibuat oleh Admin.", 14, INK, True)
+text(d, (40, 253), "Siapkan email terdaftar dan sandi awal.", 12, MUTED)
+steps = [
+    ("1", "Buka undangan akun", "Pastikan nama dan nomor pelanggan benar."),
+    ("2", "Verifikasi email", "Minta OTP dan isi kode yang diterima."),
+    ("3", "Ganti sandi wajib", "Isi sandi awal, sandi baru, dan konfirmasi."),
+    ("4", "Masuk ke Beranda", "Akses diberikan setelah sandi baru tersimpan."),
+]
+for i, (num, title, desc) in enumerate(steps):
+    y = 312 + i * 91
+    box(d, (24, y, 54, y + 30), "#e5f2f1", radius=15)
+    text(d, (34, y + 5), num, 14, TEAL, True)
+    text(d, (68, y - 2), title, 16, INK, True)
+    text(d, (68, y + 23), desc, 12, MUTED)
+    d.line((68, y + 61, 366, y + 61), fill="#dce5e8")
+box(d, (24, 699, 366, 783), "#fff8e8", radius=9)
+text(d, (40, 712), "OTP tidak masuk?", 14, "#805c22", True)
+text(d, (40, 738), "Periksa spam, lalu kirim ulang setelah jeda.", 12, "#685d48")
+text(d, (40, 760), "Jangan bagikan OTP atau sandi ke petugas.", 12, "#685d48")
+box(d, (0, 802, 390, 844), "#ffffff")
+d.line((0, 802, 390, 802), fill="#dce5e8")
+text(d, (24, 814), "← Kembali ke panduan", 13, TEAL, True)
+im.save(OUT / "panduan-mobile-login-pertama.png")

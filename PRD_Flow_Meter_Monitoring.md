@@ -109,14 +109,35 @@ Aplikasi ini menyediakan pemantauan pemakaian air dari flow meter secara harian,
    - Menampilkan satuan flow yang konsisten dan dikonfigurasi oleh sistem.
 
 4. **Pembayaran PDAM**
-   - Menampilkan nomor pelanggan, periode, nominal, denda bila ada, dan total pembayaran.
-   - User memilih metode pembayaran yang tersedia.
-   - Sistem membuat transaksi dan mengarahkan user ke payment gateway/API pembayaran PDAM.
+   - Sumber tagihan utama adalah inquiry resmi PAM JAYA/payment aggregator yang berwenang, dicari dengan nomor pelanggan yang dibuat Admin dan diverifikasi kecocokannya dengan nama pelanggan.
+   - Sistem tidak menghitung tagihan resmi dari grafik flow meter. Flow meter hanya memberi pemantauan pemakaian harian; nilai invoice, golongan, periode, denda, biaya administrasi, dan total bayar berasal dari provider penagihan resmi.
+   - Detail pra-bayar menampilkan nama tersamarkan, nomor pelanggan tersamarkan, ID tagihan, periode, tanggal jatuh tempo, pokok tagihan, denda (jika ada), biaya kanal (jika ada), total final, waktu inquiry, dan batas waktu nominal berlaku.
+   - Sebelum konfirmasi, user wajib mencocokkan nomor pelanggan dan nominal. Nomor penuh hanya ditampilkan pada layar konfirmasi yang aman.
+   - Sistem membuat transaksi idempotent dan mengarahkan user ke payment gateway/API pembayaran PDAM. Satu tagihan tidak boleh memiliki dua transaksi aktif yang dapat menimbulkan pembayaran ganda.
    - Pembayaran diproses otomatis oleh provider; user tidak perlu memasukkan bukti transfer atau menunggu verifikasi manual.
    - Status transaksi diperbarui otomatis melalui webhook/callback provider.
    - Menampilkan status pending, berhasil, gagal, atau kedaluwarsa.
    - Setelah provider mengonfirmasi pembayaran berhasil, tagihan otomatis ditandai lunas dan saldo/status pelanggan diperbarui.
    - Riwayat pembayaran dan invoice/receipt digital tersedia di aplikasi.
+   - Aplikasi menyimpan snapshot rincian saat transaksi dibuat dan bukti/status final dari provider; data historis tidak berubah bila konfigurasi tarif kemudian berubah.
+   - Bila inquiry resmi tidak tersedia atau gagal, tampilkan error bertimestamp dan tombol coba lagi; jangan tampilkan estimasi buatan sebagai nominal resmi dan jangan izinkan bayar dari angka flow meter.
+   - Tarif PAM JAYA bersifat bergantung pada kelompok pelanggan, kategori, blok pemakaian, dan ketentuan yang berlaku. Untuk MVP tidak ada tabel tarif yang ditanam manual di frontend. Jika integrasi provider belum memberi breakdown, tampilkan hanya jumlah resmi yang diberikan provider dan beri label “Rincian tarif tersedia di kanal resmi PAM JAYA”.
+   - Komponen biaya kanal pembayaran ditampilkan terpisah hanya jika diinformasikan provider sebelum user menyetujui transaksi; jika tidak ada, jangan mengarang biaya.
+
+### 6.1.1 Aturan billing PAM JAYA dan batas sumber data
+
+| Data | Sumber otoritatif | Aturan produk |
+|---|---|---|
+| Identitas pelanggan, nomor sambungan, kelompok tarif | Master PAM JAYA / provider resmi | Admin mengaitkan akun dengan nomor pelanggan; mismatch nama atau status blokir menghentikan proses dan diarahkan ke bantuan. |
+| Periode dan nominal tagihan | Inquiry invoice PAM JAYA/provider resmi | Simpan nominal dan timestamp inquiry; gunakan nominal terbaru yang masih berlaku saat checkout. |
+| Tarif per m³, blok progresif, kategori | Ketentuan PAM JAYA yang berlaku dan perhitungan biller | Jangan menghitung ulang secara lokal untuk menentukan nominal bayar. Perubahan tarif ditangani biller dan diverifikasi lewat UAT. |
+| Denda, biaya pemeliharaan, biaya lain | Rincian resmi provider | Masing-masing ditampilkan terpisah bila tersedia; jumlahnya harus cocok dengan total resmi. |
+| Biaya payment channel | Payment gateway sebelum konfirmasi | Pisahkan dari pokok tagihan; minta persetujuan bila ada biaya. |
+| Status lunas | Webhook provider + rekonsiliasi inquiry | Webhook diverifikasi tanda tangan, diproses idempotent, dan status final tidak dapat diturunkan oleh callback terlambat. |
+
+**Keputusan MVP:** integrasi pembayaran produksi bergantung pada akses API/inquiry dan perjanjian provider PAM JAYA/aggregator. Sebelum akses tersedia, hanya sandbox/mock yang boleh dipakai; jangan menampilkan nominal contoh seolah tagihan nyata. Tarif publik PAM JAYA dapat berubah dan berbeda per kelompok, sehingga angka tarif tidak dibakukan dalam PRD aplikasi. Konfigurasi tarif lokal hanya boleh dipakai untuk simulasi berlabel DEMO.
+
+**Rekonsiliasi dan pengecualian:** transaksi `PENDING` tidak boleh dibayar ulang sampai provider menyatakan gagal/kedaluwarsa atau sistem memastikan tidak ada debit. Callback terlambat, duplikat, nominal tidak cocok, inquiry berubah setelah checkout, timeout, dan debit tanpa status sukses masuk antrean rekonsiliasi. Support/Admin hanya dapat melihat status dan meminta sinkronisasi; tidak dapat mengubah status lunas manual. Setiap override provider memerlukan alur koreksi berizin Superadmin, alasan wajib, referensi bukti provider, serta audit trail.
 
 5. **Profil dan reset password**
    - Profil menampilkan data akun dan nomor pelanggan.
@@ -276,6 +297,10 @@ Integrasi yang dibutuhkan:
 - User dapat login dengan OTP yang valid dan ditolak jika expired/salah melebihi batas.
 - User dapat melihat flow harian beserta waktu pembaruan terakhir.
 - User dapat menyelesaikan pembayaran tanpa mengunggah bukti transfer dan menerima status otomatis dari gateway.
+- Sebelum user menyetujui pembayaran, layar menunjukkan nominal resmi hasil inquiry, periode, jatuh tempo, biaya/denda yang tersedia, biaya kanal (jika ada), dan total yang akan dibayar.
+- Nominal pada alur pembayaran tidak dihitung dari grafik flow meter; kegagalan inquiry tidak menghasilkan nominal perkiraan yang dapat dibayar.
+- Callback pembayaran duplikat/terlambat tidak menggandakan transaksi atau menurunkan status final; transaksi pending terlindungi dari pembayaran ulang.
+- Nominal historis dan rincian checkout tetap tersimpan sebagai snapshot.
 - User hanya dapat mengubah password setelah OTP email valid dan old password benar.
 - Admin dapat melihat daftar perangkat dan level baterainya.
 - Alarm dibuat dan dikirim saat baterai melewati threshold.
@@ -302,8 +327,8 @@ Integrasi yang dibutuhkan:
 2. Provider transactional email perlu dipilih berdasarkan deliverability, biaya, dan dukungan wilayah.
 3. Nilai threshold baterai rendah dan durasi hysteresis agar alarm tidak berulang.
 4. Satuan flow dan format perhitungan pemakaian.
-5. Provider payment gateway dan mekanisme callback.
-6. Apakah admin dashboard benar-benar mobile-only atau juga memerlukan web responsive.
+5. Provider inquiry/tagihan dan payment gateway PAM JAYA yang memiliki otorisasi, cakupan produk, SLA, sandbox, serta callback/webhook; verifikasi dukungan inquiry nama, golongan, periode, breakdown denda/biaya, void/refund, rekonsiliasi, dan receipt.
+6. Apakah biller memberikan tarif/breakdown rinci atau hanya total tagihan, serta perlakuan biaya kanal dan denda.
 7. Wilayah akses admin dan struktur organisasi PDAM.
 8. SLA data flow harian dan kebijakan retensi histori.
 
