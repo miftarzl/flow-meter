@@ -170,6 +170,8 @@ Aplikasi ini menyediakan pemantauan pemakaian air dari flow meter secara harian,
    - Hanya Superadmin yang dapat membuat, menonaktifkan, atau mengatur admin.
    - Permission minimal: view dashboard, view user, view device, manage alarm, view payment, manage admin, configure threshold.
    - Admin dapat dibatasi berdasarkan wilayah atau kelompok perangkat.
+   - Superadmin dapat mereset password akun Admin dengan menentukan password sementara dan konfirmasinya. Password sementara hanya ditampilkan satu kali setelah reset, tidak dikirim melalui email, dan tidak dapat dibaca kembali.
+   - Reset membatalkan seluruh sesi aktif Admin, mencatat aktor, target, waktu, dan alasan pada audit log, serta mengaktifkan `must_change_password`. Pada login berikutnya Admin wajib mengganti password sementara sebelum mengakses dashboard.
 
 5. **Customer/User Management**
    - Admin dapat membuat akun user baru dan menghubungkan user dengan nomor pelanggan serta flow meter.
@@ -306,6 +308,7 @@ Integrasi yang dibutuhkan:
 - Alarm dibuat dan dikirim saat baterai melewati threshold.
 - Admin dapat acknowledge dan resolve alarm dengan audit trail.
 - Superadmin dapat membuat admin, memberi permission, menonaktifkan admin, dan membatasi cakupan akses.
+- Superadmin dapat mereset password Admin; sesi lama berakhir dan Admin wajib mengganti password sementara pada login berikutnya.
 - Data user tidak dapat diakses oleh role atau admin di luar scope permission/wilayah.
 - Superadmin dapat CRUD akun Admin dan User, sedangkan Admin hanya dapat CRUD User sesuai scope.
 - Admin dan Superadmin dapat memicu reset password User dengan password default sementara; User wajib menggantinya pada login berikutnya.
