@@ -34,6 +34,13 @@ class ApiController {
     };
   }
   @Get("meters") meters() { return { mode: "demo", items: meterRows }; }
+  @Get("gateways") gateways() {
+    return { mode: "demo", items: [
+      { eui: "00956906000B0831", name: "Gateway Jakarta 01", area: "Jakarta Pusat", protocol: "LoRaWAN", meters: 486, medianRssiDbm: -96, lastSeen: "2026-12-22T06:12:00+07:00", status: "online" },
+      { eui: "00956906000B0881", name: "Gateway Jakarta 02", area: "Jakarta Timur", protocol: "LoRaWAN", meters: 405, medianRssiDbm: -101, lastSeen: "2026-12-22T06:06:00+07:00", status: "online" },
+      { eui: "00956906000B13E4", name: "Gateway Jakarta 03", area: "Jakarta Utara", protocol: "LoRaWAN", meters: 357, medianRssiDbm: null, lastSeen: "2026-12-20T06:00:00+07:00", status: "offline" },
+    ] };
+  }
   @Get("integrations/comcore") integration() {
     return { mode: "demo", connected: false, apiContractAvailable: false, vendor: "Comcore", supportedModes: ["Comcore Cloud API", "LoRaWAN Network Server"], lastSync: null };
   }
