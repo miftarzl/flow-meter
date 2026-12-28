@@ -14,7 +14,7 @@ Daftar ini hanya berisi pekerjaan yang belum selesai. Hapus butir ketika impleme
 
 - [ ] Ganti akses demo dengan login Admin/Superadmin sungguhan: email, password, OTP email, status terkunci setelah 3 kegagalan/15 menit, lupa sandi, perlindungan API, dan pengelolaan sesi server.
 - [ ] Halaman onboarding akun baru: verifikasi email dan wajib ganti password sebelum masuk dashboard.
-- [ ] Halaman pelanggan: daftar, pencarian/filter, detail, tambah, edit, nonaktifkan, kaitkan meter, import batch, serta status verifikasi.
+- [ ] Lanjutkan halaman pelanggan dengan operasi produksi: tambah, edit, nonaktifkan, kaitkan meter, import batch, dan pembaruan status verifikasi yang dilindungi role serta audit log.
 - [ ] Alur reset password pelanggan oleh Admin: tentukan password sementara, konfirmasi, tampilkan sekali, cabut sesi, wajib ganti saat login, dan audit log.
 - [ ] Halaman permintaan hapus oleh Admin: alasan wajib, riwayat status, persetujuan/penolakan oleh Superadmin, retensi data, notifikasi dan audit log.
 - [ ] Halaman Superadmin untuk daftar/tambah/edit/nonaktifkan Admin, reset password Admin, definisi role/permission, dan cakupan wilayah.

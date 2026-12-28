@@ -19,7 +19,9 @@ npm run dev:web
 
 Buka `http://localhost:3000`. API berjalan di `http://localhost:4000/api/v1`.
 
-Halaman tersedia: akses demo, ringkasan, daftar dan detail meter, inventaris gateway, alarm, serta konfigurasi koneksi Comcore. Tombol **Keluar** mengakhiri sesi demo browser (`sessionStorage`); ini belum autentikasi produksi dan endpoint API demo masih terbuka. Konfigurasi yang disimpan pada halaman koneksi merupakan draft nonrahasia di `localStorage` browser, bukan konfigurasi server produksi. Jangan masukkan API key atau token di sana.
+Halaman tersedia: akses demo, ringkasan, pemantauan pelanggan dan detailnya, daftar dan detail meter, inventaris gateway, alarm, serta konfigurasi koneksi Comcore. Tombol **Keluar** mengakhiri sesi demo browser (`sessionStorage`); ini belum autentikasi produksi dan endpoint API demo masih terbuka. Konfigurasi yang disimpan pada halaman koneksi merupakan draft nonrahasia di `localStorage` browser, bukan konfigurasi server produksi. Jangan masukkan API key atau token di sana.
+
+Detail pelanggan dan detail meter menampilkan grafik pemakaian harian tujuh hari. Titik yang tidak menerima pembacaan ditampilkan sebagai data tidak tersedia, bukan 0 m³.
 
 ## Integrasi Comcore
 
