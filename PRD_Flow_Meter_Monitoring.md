@@ -162,8 +162,12 @@ Aplikasi ini menyediakan pemantauan pemakaian air dari flow meter secara harian,
    - Jika gateway atau LoRaWAN Network Server menyediakan RSSI dan SNR uplink, tampilkan RSSI dalam dBm dan SNR dalam dB beserta sumber serta waktu paket terakhir. Nilai ini tidak boleh diberi label real-time karena pembacaan MVP hanya sekali sehari.
    - Ringkasan admin memuat tren suhu dan RSSI dari perangkat yang melaporkan variabel tersebut, distribusi baterai, keberhasilan pembacaan per wilayah, volume harian, komposisi alarm, dan daftar prioritas tindakan. Setiap grafik menunjukkan cakupan sampel dan waktu data.
 
-2a. **Konfigurasi koneksi Comcore**
-   - Halaman khusus menampilkan status integrasi, pilihan jalur Comcore Cloud API atau LoRaWAN Network Server, identitas Gateway EUI dan Device EUI, wilayah, jadwal pembacaan harian, serta pemetaan field telemetri.
+2a. **Konfigurasi integrasi perangkat**
+   - Halaman khusus menampilkan status integrasi, pilihan jalur API vendor perangkat atau LoRaWAN Network Server, identitas Gateway EUI dan Device EUI, wilayah, jadwal pembacaan harian, serta pemetaan field telemetri.
+   - Satu wilayah dapat memiliki banyak gateway. Setiap gateway memiliki EUI unik, wilayah, status, jumlah meter terhubung, dan jenis backhaul. Penempatan beberapa gateway dalam satu wilayah ditujukan untuk menjangkau lokasi yang tersebar.
+   - Alur yang didukung secara model data: meter LoRaWAN → gateway → server melalui Ethernet atau LTE/SIM; atau meter LTE langsung → server jika perangkat mendukung modem seluler. Meter LTE langsung tidak dipetakan ke gateway.
+   - Dashboard hanya menyimpan metadata operator dan empat digit terakhir ICCID untuk identifikasi SIM. Nomor SIM lengkap, PIN, password APN, dan kredensial operator disimpan di sistem rahasia server bila memang diperlukan; jangan dicantumkan di URL atau log.
+   - Admin hanya dapat mengelola gateway dan meter dalam wilayahnya. Pemetaan meter-pelanggan-gateway harus memiliki wilayah yang sama; Superadmin dapat memantau seluruhnya.
    - Manual operasional Comcore yang tersedia menjelaskan pengelolaan gateway dan meter di platform, tetapi tidak memuat endpoint, skema autentikasi, format payload, maupun webhook API. Jalur integrasi produksi baru dapat diaktifkan setelah kontrak teknis resmi vendor diperoleh dan diuji.
    - API key/token disimpan hanya di backend secret manager, tidak di browser atau database dalam bentuk plaintext. Perubahan koneksi produksi dibatasi untuk Superadmin dan dicatat dalam audit log.
    - Ingestion menerima identitas meter, timestamp, volume kumulatif/harian sesuai definisi vendor, baterai, suhu bila didukung, dan RSSI/SNR bila tersedia dari gateway/LNS. Sistem menangani retry, idempotency, keterlambatan data, zona waktu WIB, dan alarm data hilang.
@@ -230,6 +234,15 @@ Aplikasi ini menyediakan pemantauan pemakaian air dari flow meter secara harian,
 - Setiap percobaan gagal dan lockout dicatat dalam audit/security log.
 - Superadmin dapat melakukan unlock manual hanya dengan alasan dan audit log.
 
+### Sesi Admin dan Superadmin
+
+- Sesi web berakhir setelah 30 menit tanpa aktivitas pengguna di dashboard. Pembacaan data otomatis atau tab yang sekadar terbuka tidak memperpanjang sesi.
+- Server memeriksa waktu aktivitas pada setiap akses; frontend juga melakukan logout otomatis. Batas absolut sesi 8 jam.
+- Token sesi acak hanya dikirim sebagai cookie `HttpOnly`, `SameSite=Strict`, `Secure` pada HTTPS dan disimpan sebagai hash di PostgreSQL. Token tidak boleh muncul dalam URL, query string, fragment, log, atau penyimpanan JavaScript.
+- Logout, penonaktifan akun, dan reset password oleh Superadmin mencabut sesi lama.
+- Superadmin melihat audit login, pembacaan data, perubahan data, dan penolakan izin. Peristiwa penolakan ditandai `Perlu tinjau`; Superadmin dapat memfilter menurut staf, wilayah, tanggal, tindakan, status, dan kata kunci, lalu memberi catatan tinjauan.
+- Daftar pelanggan, meter, gateway, alarm, dan audit menyediakan pencarian serta filter sesuai konteks.
+
 ### Perlindungan DDoS dan abuse
 
 - Frontend web dan API ditempatkan di belakang CDN/WAF, misalnya CloudFront dan AWS WAF.
@@ -239,7 +252,7 @@ Aplikasi ini menyediakan pemantauan pemakaian air dari flow meter secara harian,
 - Endpoint OTP memiliki cooldown pengiriman dan batas harian agar email tidak disalahgunakan.
 - Backend hanya menerima request HTTPS dengan validasi payload, ukuran body, timeout, dan connection limit.
 - Gunakan queue untuk email OTP, notifikasi, ingestion, dan payment callback agar request burst tidak langsung membebani API.
-- Supabase PostgreSQL diakses melalui connection pooling dan query menggunakan index serta pagination.
+- PostgreSQL pada server diakses melalui connection pooling dan query menggunakan index serta pagination.
 - API memiliki health check, monitoring latency/error rate, alerting, dan auto-scaling berdasarkan CPU, memory, serta request rate.
 - Log keamanan menyimpan pola IP, user-agent, endpoint, status response, dan correlation ID tanpa menyimpan password atau OTP plaintext.
 
@@ -297,7 +310,7 @@ Integrasi yang dibutuhkan:
 ## 9. Non-Functional Requirements
 
 - Data flow harian tersedia setelah proses ingestion sukses dan menampilkan timestamp update.
-- Semua endpoint memakai HTTPS dan otorisasi berbasis token.
+- Semua endpoint memakai HTTPS. Dashboard web memakai cookie sesi server; mobile kelak memakai token yang dikirim di header, tidak pernah di URL.
 - Data sensitif dienkripsi saat transit dan saat tersimpan sesuai kebijakan keamanan.
 - Rate limit untuk OTP dan login, serta audit log untuk aktivitas administratif.
 - Dashboard menampilkan state loading, empty, error, offline, dan stale data.
@@ -377,8 +390,8 @@ Gunakan arsitektur frontend-backend terpisah dengan API-first approach. Frontend
 - **Framework:** NestJS dengan TypeScript.
 - **Pemisahan aplikasi:** repository dan deployment backend terpisah dari frontend web serta mobile app.
 - **API:** REST untuk mobile app dan integrasi eksternal; OpenAPI/Swagger sebagai kontrak API.
-- **ORM:** Prisma.
-- **Authentication:** access token JWT berumur pendek, refresh token ter-rotasi, OTP challenge terpisah, dan RBAC berbasis permission.
+- **Akses data:** driver `pg` dengan SQL berparameter dan migrasi SQL; ORM dapat dievaluasi kemudian bila diperlukan.
+- **Authentication:** dashboard web memakai sesi server dengan cookie `HttpOnly`, `SameSite=Strict`, `Secure` di HTTPS, idle timeout 30 menit dan batas absolut 8 jam. Token sesi tidak masuk URL atau penyimpanan JavaScript. Mobile kelak memakai token berumur pendek di secure storage dengan rotasi refresh token. OTP email dan RBAC tetap wajib.
 - **Validation:** class-validator atau Zod pada boundary API.
 - **Job processing:** BullMQ dengan Redis untuk OTP delivery, ingestion harian, alarm, retry, dan notifikasi.
 - **Email OTP:** provider transactional email seperti SendGrid, Mailgun, atau Amazon SES; pilih berdasarkan wilayah, biaya, dan deliverability.
@@ -386,21 +399,21 @@ Gunakan arsitektur frontend-backend terpisah dengan API-first approach. Frontend
 
 ### Database dan penyimpanan
 
-- **Database utama:** Supabase PostgreSQL.
-- **Alasan:** PostgreSQL managed melalui Supabase cocok untuk transaksi pembayaran, role/permission, audit log, dan relasi pelanggan-perangkat; backup, dashboard, dan operasional database lebih praktis.
+- **Database utama:** PostgreSQL langsung pada server terpisah.
+- **Alasan:** PostgreSQL memenuhi kebutuhan transaksi pembayaran, role/permission, audit log, dan relasi pelanggan-perangkat. Operasional server, backup, dan pemulihan menjadi tanggung jawab tim.
 - **Cache dan queue:** Redis.
-- **Object storage:** Supabase Storage untuk receipt, export, manual, dan file operasional; S3 dapat digunakan bila kebutuhan storage meningkat.
+- **Object storage:** penyimpanan kompatibel S3 untuk receipt, export, manual, dan file operasional.
 - **Time-series:** mulai dengan tabel PostgreSQL terpartisi berdasarkan tanggal; pertimbangkan TimescaleDB bila volume telemetry meningkat signifikan.
 
 ### Infrastruktur dan delivery
 
-- **Cloud:** AWS atau cloud provider pilihan untuk frontend/backend; Supabase digunakan sebagai platform managed database dan storage.
-- **Compute:** ECS Fargate untuk API dan worker; RDS PostgreSQL; ElastiCache Redis; S3; CloudFront bila diperlukan.
+- **Cloud:** server atau cloud provider pilihan untuk frontend/backend dan PostgreSQL; database tidak bergantung pada platform BaaS.
+- **Compute:** container atau VM untuk web, API, worker, dan PostgreSQL terpisah; Redis, object storage, dan CDN/WAF bila diperlukan.
 - **Container:** Docker.
 - **CI/CD:** GitHub Actions.
 - **Infrastructure as Code:** Terraform.
 - **Observability:** Sentry untuk error aplikasi, CloudWatch untuk log/metric, dan OpenTelemetry bila tracing lintas service diperlukan.
-- **Secrets:** Secret manager cloud atau environment secret manager; Supabase URL dan service role key tidak boleh diekspos ke frontend.
+- **Secrets:** secret manager server atau cloud untuk password database, email OTP, payment, dan kredensial vendor; tidak diekspos ke frontend.
 
 ### Kontrak komunikasi frontend-backend
 

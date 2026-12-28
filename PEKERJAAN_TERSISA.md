@@ -1,32 +1,32 @@
 # Pekerjaan tersisa
 
-Daftar ini hanya berisi pekerjaan yang belum selesai. Hapus butir ketika implementasi dan pemeriksaannya selesai.
+Daftar ini berisi pekerjaan yang belum selesai. Item yang sudah terimplementasi dan diuji dihapus dari daftar.
 
-## Sebelum data produksi
+## Dashboard dan data
 
-- [ ] Peroleh kontrak teknis Comcore (endpoint/API atau akses LNS, autentikasi, payload contoh, kepemilikan RSSI/SNR, format suhu, volume, timestamp, retry, dan batas laju).
-- [ ] Implementasikan adapter ingest Comcore di NestJS, mapping Gateway EUI dan Device EUI, idempotency, retry, validasi payload, dan jadwal pembacaan harian.
-- [ ] Siapkan Supabase PostgreSQL: skema pelanggan, meter, gateway, telemetri harian, alarm, akun, role, audit; migrasi Prisma dan kebijakan backup.
-- [ ] Simpan konfigurasi koneksi di server dengan secret manager, kontrol Superadmin, uji koneksi yang aman, audit log, dan status sinkronisasi nyata. Ganti draft browser setelah server siap.
-- [ ] Ganti dataset demo pada dashboard dengan data API Supabase dan nyatakan waktu, sumber, cakupan sampel serta keadaan data hilang secara konsisten.
+- [ ] Ganti data dummy dengan ingest pembacaan nyata dari perangkat. Dapatkan kontrak teknis vendor: endpoint atau LNS, autentikasi, contoh payload, Gateway EUI/Device EUI, alur LoRaWAN serta LTE/SIM, timestamp, suhu, RSSI/SNR, retry, dan batas laju.
+- [ ] Implementasikan adapter ingest harian, idempotensi, validasi payload, retry, status sinkronisasi, alarm aktual, dan konfigurasi kredensial hanya di server/secret manager.
+- [ ] Tambahkan data gateway nyata per wilayah, pemetaan banyak gateway ke satu wilayah, serta dukungan modem LTE gateway dan meter LTE langsung setelah spesifikasi perangkat terkonfirmasi. Saat ini hanya skema, metadata, CRUD, dan draft konfigurasi.
+- [ ] Bangun alarm operasional lengkap: daftar/detail, acknowledgement, resolve, catatan, notifikasi, deduplikasi, dan ambang baterai/sinyal/data terlambat.
+- [ ] Buat laporan harian/bulanan dan ekspor dengan filter wilayah, pelanggan, meter, tanggal, status pembacaan, suhu, dan RSSI.
+- [ ] Tambahkan pagination, sorting server-side, indeks sesuai query produksi, serta indikator data hilang dan waktu pembacaan pada semua grafik.
+- [ ] Buat panduan web terpisah untuk Admin/Superadmin dan panduan aplikasi pelanggan sesuai PRD.
 
-## Fitur dashboard Admin dan Superadmin
+## Akun, keamanan, dan audit
 
-- [ ] Ganti akses demo dengan login Admin/Superadmin sungguhan: email, password, OTP email, status terkunci setelah 3 kegagalan/15 menit, lupa sandi, perlindungan API, dan pengelolaan sesi server.
-- [ ] Halaman onboarding akun baru: verifikasi email dan wajib ganti password sebelum masuk dashboard.
-- [ ] Lanjutkan halaman pelanggan dengan operasi produksi: tambah, edit, nonaktifkan, kaitkan meter, import batch, dan pembaruan status verifikasi yang dilindungi role serta audit log.
-- [ ] Alur reset password pelanggan oleh Admin: tentukan password sementara, konfirmasi, tampilkan sekali, cabut sesi, wajib ganti saat login, dan audit log.
-- [ ] Halaman permintaan hapus oleh Admin: alasan wajib, riwayat status, persetujuan/penolakan oleh Superadmin, retensi data, notifikasi dan audit log.
-- [ ] Halaman Superadmin untuk daftar/tambah/edit/nonaktifkan Admin, reset password Admin, definisi role/permission, dan cakupan wilayah.
-- [ ] Halaman alarm operasional nyata: daftar/detail, acknowledgement, resolve, catatan, notifikasi, deduplikasi, serta pengaturan ambang baterai/sinyal/data terlambat.
-- [ ] Halaman laporan harian/bulanan dan ekspor dengan filter wilayah, pelanggan, meter, waktu, status pembacaan, suhu, dan RSSI.
-- [ ] Halaman tagihan/transaksi/rekonsiliasi dan detail pembayaran; nilai resmi hanya dari inquiry provider yang berwenang.
-- [ ] Hubungkan situs panduan web terpisah: Admin melihat panduan Admin dan aplikasi pelanggan; Superadmin juga melihat panduan Superadmin.
+- [ ] Implementasikan OTP email Admin dan pelanggan, undangan akun, verifikasi email, lupa sandi, serta pembatasan pengiriman OTP. Akun dummy staf saat ini login dengan email/password tanpa OTP.
+- [ ] Implementasikan akun aplikasi pelanggan dan alur reset password sementara oleh Admin, pencabutan sesi pelanggan, lalu wajib ganti password saat login berikutnya.
+- [ ] Tambahkan impor batch pelanggan/meter dengan validasi, preview, transaksi, dan audit.
+- [ ] Lengkapi peran Admin dan Superadmin dengan matriks permission yang lebih rinci bila organisasi membutuhkannya; saat ini role dan wilayah sudah ditegakkan di API.
+- [ ] Tingkatkan audit menjadi deteksi anomali operasional: korelasi IP/perangkat, ambang akses massal, alert, retensi, arsip tak dapat diubah, dan tinjauan berkala. Saat ini penanda berbasis penolakan role/wilayah dan lockout.
+- [ ] Produksi: server PostgreSQL terpisah dengan SCRAM/TLS, role minimum, backup serta uji pemulihan; HTTPS, secret manager, WAF/CDN, rate limiter bersama (Redis/edge), logging/monitoring, serta review konfigurasi proxy. PostgreSQL lokal saat ini memakai aturan localhost `trust` bawaan instalasi.
+- [ ] Tambahkan pengujian keamanan dan otorisasi otomatis per endpoint, pengujian CSRF, sesi idle, forced password change, serta uji penetrasi sebelum rilis internet.
 
-## Integrasi dan rilis
+## Tagihan, pembayaran, dan aplikasi pelanggan
 
-- [ ] Dapatkan akses resmi inquiry/tagihan dan payment gateway PDAM/PAM JAYA; implementasikan sandbox, callback, idempotency, rekonsiliasi, dan receipt otomatis.
-- [ ] Tambahkan rate limit, WAF/CDN, load balancer, pengelolaan secrets, logging/monitoring, health checks, dan pengujian keamanan sebelum produksi.
-- [ ] Lengkapi pengujian API, e2e dashboard, browser desktop/tablet/ponsel, aksesibilitas, serta pipeline deploy staging/produksi.
-- [ ] Bangun aplikasi pelanggan Flutter setelah dashboard admin dan integrasi data siap; termasuk OTP email, pemakaian, tagihan, pembayaran, profil, dan panduan pelanggan.
-- [ ] Finalisasi prototype interaktif Penpot beserta alur tiap role setelah halaman implementasi tervalidasi.
+- [ ] Dapatkan akses resmi inquiry tagihan PDAM/PAM JAYA dan payment gateway. Implementasikan sandbox, callback, idempotensi, rekonsiliasi, tanda terima otomatis, serta penanganan nominal resmi dari provider. Tidak ada unggah bukti transfer manual.
+- [ ] Buat halaman tagihan/transaksi/rekonsiliasi di dashboard setelah integrasi provider tersedia.
+- [ ] Bangun aplikasi pelanggan Flutter untuk Android/iOS setelah API pelanggan siap: OTP email, pemakaian harian, tagihan, pembayaran, profil, reset password, dan panduan pelanggan.
+- [ ] Selesaikan pengujian e2e dashboard pada desktop/tablet/ponsel, aksesibilitas, pipeline staging/produksi, dan prototipe Penpot.
+
+Pembacaan per menit belum masuk target MVP.
