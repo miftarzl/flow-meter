@@ -158,6 +158,16 @@ Aplikasi ini menyediakan pemantauan pemakaian air dari flow meter secara harian,
 2. **Monitoring perangkat**
    - Daftar perangkat dengan user, lokasi, last sync, flow terakhir, level baterai, dan status koneksi.
    - Detail perangkat menampilkan histori flow, histori baterai, histori sinkronisasi, dan alarm terkait.
+   - Jika payload perangkat menyertakan suhu air, tampilkan nilai dalam °C beserta waktu pembacaan; jika tidak tersedia, tampilkan “Tidak tersedia”, bukan 0 °C.
+   - Jika gateway atau LoRaWAN Network Server menyediakan RSSI dan SNR uplink, tampilkan RSSI dalam dBm dan SNR dalam dB beserta sumber serta waktu paket terakhir. Nilai ini tidak boleh diberi label real-time karena pembacaan MVP hanya sekali sehari.
+   - Ringkasan admin memuat tren suhu dan RSSI dari perangkat yang melaporkan variabel tersebut, distribusi baterai, keberhasilan pembacaan per wilayah, volume harian, komposisi alarm, dan daftar prioritas tindakan. Setiap grafik menunjukkan cakupan sampel dan waktu data.
+
+2a. **Konfigurasi koneksi Comcore**
+   - Halaman khusus menampilkan status integrasi, pilihan jalur Comcore Cloud API atau LoRaWAN Network Server, identitas Gateway EUI dan Device EUI, wilayah, jadwal pembacaan harian, serta pemetaan field telemetri.
+   - Manual operasional Comcore yang tersedia menjelaskan pengelolaan gateway dan meter di platform, tetapi tidak memuat endpoint, skema autentikasi, format payload, maupun webhook API. Jalur integrasi produksi baru dapat diaktifkan setelah kontrak teknis resmi vendor diperoleh dan diuji.
+   - API key/token disimpan hanya di backend secret manager, tidak di browser atau database dalam bentuk plaintext. Perubahan koneksi produksi dibatasi untuk Superadmin dan dicatat dalam audit log.
+   - Ingestion menerima identitas meter, timestamp, volume kumulatif/harian sesuai definisi vendor, baterai, suhu bila didukung, dan RSSI/SNR bila tersedia dari gateway/LNS. Sistem menangani retry, idempotency, keterlambatan data, zona waktu WIB, dan alarm data hilang.
+   - Jika integrasi belum aktif, UI wajib menandai data simulasi atau belum terhubung secara jelas; tidak boleh menyajikan angka simulasi seolah data lapangan.
 
 3. **Alarm baterai**
    - Alarm dibuat ketika baterai berada di bawah threshold yang dikonfigurasi.
