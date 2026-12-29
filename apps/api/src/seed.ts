@@ -10,7 +10,8 @@ async function run() {
   for (const [id, email, role, password, area] of ([
     ["staff-super-demo", "superadmin@demo.local", "superadmin", "SuperDemo!2026", null],
     ["staff-admin-demo", "admin@demo.local", "admin", "AdminDemo!2026", "Jakarta Pusat"],
-  ] as const)) await db.query("INSERT INTO staff_accounts(id,email,display_name,password_hash,role,area_scope) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(id) DO UPDATE SET area_scope=EXCLUDED.area_scope", [id,email,role === "admin" ? "Admin Demo" : "Superadmin Demo",await hash(password,12),role,area]);
+    ["staff-cs-demo", "cs@demo.local", "cs", "CsDemo!2026", "Jakarta Pusat"],
+  ] as const)) await db.query("INSERT INTO staff_accounts(id,email,display_name,password_hash,role,area_scope) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(id) DO UPDATE SET area_scope=EXCLUDED.area_scope", [id,email,role === "admin" ? "Admin Demo" : role === "cs" ? "Nadia · CS Pusat" : "Superadmin Demo",await hash(password,12),role,area]);
 
   const gateways = [
     ["00956906000B0831","Gateway Pusat 01","Jakarta Pusat","online","2026-12-22T06:12:00+07:00","ethernet",null,null],
@@ -48,6 +49,21 @@ async function run() {
     "FM-20514":[0.86,0.95,1.01,0.88,0.97,0.91,null],
   };
   for (const [id,values] of Object.entries(readings)) for(let i=0;i<7;i++) await db.query("INSERT INTO daily_readings(meter_id,reading_date,volume_m3) VALUES($1,$2,$3) ON CONFLICT DO NOTHING",[id,`2026-12-${16+i}`,values[i]]);
-  console.log("Data dummy PostgreSQL terpasang: 2 staf, 5 pelanggan, 5 meter, 6 gateway.");
+
+  for(const row of [
+    ["demo-alarm-battery","FM-20312","Jakarta Timur","low_battery","critical","Baterai meter 18%","2026-12-20T06:00:00+07:00"],
+    ["demo-alarm-signal","FM-20477","Jakarta Selatan","weak_signal","warning","RSSI meter -112 dBm","2026-12-22T06:08:00+07:00"],
+    ["demo-alarm-reading","FM-20514","Jakarta Utara","missing_reading","warning","Pembacaan harian belum diterima","2026-12-22T06:00:00+07:00"],
+  ]) await db.query("INSERT INTO alarm_events(id,meter_id,area,kind,severity,title,observed_at) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT(id) DO NOTHING",row);
+  for(const row of [
+    ["CS-DEMO-001","C-04218","FM-20481","Jakarta Pusat","reading","Selisih pemakaian harian","Pelanggan meminta penjelasan perubahan pemakaian pada meter rumahnya.","normal","in_progress","staff-cs-demo"],
+    ["CS-DEMO-002","C-04219","FM-20477","Jakarta Selatan","device","Sinyal meter tidak stabil","Pelanggan melaporkan pembacaan meter tidak muncul pada hari ini.","high","new",null],
+  ]) await db.query("INSERT INTO service_tickets(id,customer_id,meter_id,area,category,subject,description,priority,status,assigned_to,assigned_at,response_due_at,due_at,created_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,CASE WHEN $10::text IS NULL THEN NULL ELSE now() END,now()+interval '4 hours',now()+CASE WHEN $8='high' THEN interval '24 hours' ELSE interval '48 hours' END,'staff-super-demo') ON CONFLICT(id) DO NOTHING",row);
+  await db.query(`INSERT INTO service_tickets(id,customer_id,meter_id,area,category,subject,description,priority,status,assigned_to,assigned_at,first_responded_at,first_responded_by,response_due_at,due_at,resolved_at,resolved_by,created_by,created_at)
+    VALUES('CS-DEMO-003','C-04218','FM-20481','Jakarta Pusat','billing','Penjelasan periode tagihan','Pelanggan meminta penjelasan periode pemakaian pada tagihan contoh.','normal','resolved','staff-cs-demo',now()-interval '11 hours',now()-interval '11 hours','staff-cs-demo',now()-interval '8 hours',now()+interval '36 hours',now()-interval '10 hours','staff-cs-demo','staff-super-demo',now()-interval '12 hours') ON CONFLICT(id) DO NOTHING`);
+  await db.query("INSERT INTO service_ticket_events(ticket_id,actor_id,event_type,body) SELECT 'CS-DEMO-001','staff-super-demo','created','Tiket dibuat sebagai data contoh' WHERE NOT EXISTS (SELECT 1 FROM service_ticket_events WHERE ticket_id='CS-DEMO-001')");
+  await db.query("INSERT INTO service_ticket_events(ticket_id,actor_id,event_type,body) SELECT 'CS-DEMO-002','staff-super-demo','created','Tiket dibuat sebagai data contoh' WHERE NOT EXISTS (SELECT 1 FROM service_ticket_events WHERE ticket_id='CS-DEMO-002')");
+  await db.query("INSERT INTO service_ticket_events(ticket_id,actor_id,event_type,visibility,body) SELECT 'CS-DEMO-003','staff-cs-demo','note','customer','Periode tagihan telah dijelaskan kepada pelanggan.' WHERE NOT EXISTS (SELECT 1 FROM service_ticket_events WHERE ticket_id='CS-DEMO-003')");
+  console.log("Data dummy PostgreSQL terpasang: 3 staf, 5 pelanggan, 5 meter, 6 gateway, 3 tiket CS.");
 }
 run().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>db.end());

@@ -7,15 +7,15 @@ Daftar ini berisi pekerjaan yang belum selesai. Item yang sudah terimplementasi 
 - [ ] Ganti data dummy dengan ingest pembacaan nyata dari perangkat. Dapatkan kontrak teknis vendor: endpoint atau LNS, autentikasi, contoh payload, Gateway EUI/Device EUI, alur LoRaWAN serta LTE/SIM, timestamp, suhu, RSSI/SNR, retry, dan batas laju.
 - [ ] Implementasikan adapter ingest harian, idempotensi, validasi payload, retry, status sinkronisasi, alarm aktual, dan konfigurasi kredensial hanya di server/secret manager.
 - [ ] Tambahkan data gateway nyata per wilayah, pemetaan banyak gateway ke satu wilayah, serta dukungan modem LTE gateway dan meter LTE langsung setelah spesifikasi perangkat terkonfirmasi. Saat ini hanya skema, metadata, CRUD, dan draft konfigurasi.
-- [ ] Bangun alarm operasional lengkap: daftar/detail, acknowledgement, resolve, catatan, notifikasi, deduplikasi, dan ambang baterai/sinyal/data terlambat.
-- [ ] Buat laporan harian/bulanan dan ekspor dengan filter wilayah, pelanggan, meter, tanggal, status pembacaan, suhu, dan RSSI.
+- [ ] Hubungkan alarm ke ingest perangkat nyata; tambahkan deduplikasi per kejadian, ambang yang dapat diatur, alarm sinyal/data terlambat, serta pengiriman notifikasi Admin di luar dashboard. Daftar/detail, filter, catatan, acknowledge, resolve, dan badge alarm di dashboard sudah tersedia dengan data demo.
+- [ ] Perluas laporan yang sudah tersedia dengan filter pelanggan, suhu, RSSI, grafik ringkasan, dan kebutuhan ekspor tambahan. Laporan harian/bulanan, filter wilayah/meter/tanggal/status, status data hilang, serta CSV sudah tersedia.
 - [ ] Tambahkan pagination, sorting server-side, indeks sesuai query produksi, serta indikator data hilang dan waktu pembacaan pada semua grafik.
 - [ ] Buat panduan web terpisah untuk Admin/Superadmin dan panduan aplikasi pelanggan sesuai PRD.
 
 ## Akun, keamanan, dan audit
 
-- [ ] Implementasikan OTP email Admin dan pelanggan, undangan akun, verifikasi email, lupa sandi, serta pembatasan pengiriman OTP. Akun dummy staf saat ini login dengan email/password tanpa OTP.
-- [ ] Implementasikan akun aplikasi pelanggan dan alur reset password sementara oleh Admin, pencabutan sesi pelanggan, lalu wajib ganti password saat login berikutnya.
+- [ ] Selesaikan alur lupa sandi pelanggan tanpa password lama dan layar aplikasi pelanggan. API OTP email untuk login/verifikasi, undangan Admin, reset password sementara, pencabutan sesi, serta wajib ganti password sudah ada. Login OTP staf wajib pada produksi; akun demo lokal masih dapat login tanpa OTP.
+- [ ] Tambahkan antrean email dan mekanisme retry/outbox untuk kegagalan SMTP; pengiriman saat ini langsung melalui SMTP. Uji pengiriman dan keterbacaan di klien email utama sebelum produksi.
 - [ ] Tambahkan impor batch pelanggan/meter dengan validasi, preview, transaksi, dan audit.
 - [ ] Lengkapi peran Admin dan Superadmin dengan matriks permission yang lebih rinci bila organisasi membutuhkannya; saat ini role dan wilayah sudah ditegakkan di API.
 - [ ] Tingkatkan audit menjadi deteksi anomali operasional: korelasi IP/perangkat, ambang akses massal, alert, retensi, arsip tak dapat diubah, dan tinjauan berkala. Saat ini penanda berbasis penolakan role/wilayah dan lockout.
@@ -23,6 +23,10 @@ Daftar ini berisi pekerjaan yang belum selesai. Item yang sudah terimplementasi 
 - [ ] Tambahkan pengujian keamanan dan otorisasi otomatis per endpoint, pengujian CSRF, sesi idle, forced password change, serta uji penetrasi sebelum rilis internet.
 
 ## Tagihan, pembayaran, dan aplikasi pelanggan
+
+- [ ] Hubungkan tiket layanan pelanggan ke aplikasi pelanggan agar pelanggan dapat mengirim aduan dan membaca jawaban; saat ini tiket dibuat petugas dashboard. Tambahkan notifikasi email/push untuk tiket baru, penugasan, jawaban, dan tiket melewati SLA.
+- [ ] Tetapkan SLA resmi PDAM per kategori/prioritas, hari kerja, hari libur, dan eskalasi. Rekap performa per CS untuk 7/30/90 hari sudah tersedia; waktu respons dan penyelesaian masih dihitung kalender berdasarkan konfigurasi demo 4/24/48 jam.
+- [ ] Jika akan memakai sistem ticketing yang sudah ada, sepakati API, pemetaan status, identitas tiket, dan sinkronisasi dua arah sebelum integrasi.
 
 - [ ] Dapatkan akses resmi inquiry tagihan PDAM/PAM JAYA dan payment gateway. Implementasikan sandbox, callback, idempotensi, rekonsiliasi, tanda terima otomatis, serta penanganan nominal resmi dari provider. Tidak ada unggah bukti transfer manual.
 - [ ] Buat halaman tagihan/transaksi/rekonsiliasi di dashboard setelah integrasi provider tersedia.

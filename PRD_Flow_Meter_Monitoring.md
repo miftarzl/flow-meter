@@ -56,6 +56,7 @@ Aplikasi ini menyediakan pemantauan pemakaian air dari flow meter secara harian,
 | Role | Hak akses utama |
 |---|---|
 | User/Pelanggan | Melihat flow dan histori, melihat tagihan, membayar PDAM, melihat profil, reset password |
+| Customer Service (CS) | Mengelola aduan pelanggan sesuai wilayah tugas, menjawab dan meneruskan tiket, memantau SLA; tidak mengubah meter, pembayaran, atau akun staf. |
 | Admin | Melihat seluruh data pelanggan/perangkat sesuai cakupan, memantau flow dan baterai, menerima/menangani alarm, melihat pembayaran, serta CRUD data User/Pelanggan. Admin tidak dapat CRUD akun Admin atau Superadmin. |
 | Superadmin | Seluruh hak Admin, CRUD akun Admin dan User/Pelanggan, mengelola role/permission, cakupan wilayah, konfigurasi ambang alarm, dan audit log. |
 
@@ -91,11 +92,13 @@ Aplikasi ini menyediakan pemantauan pemakaian air dari flow meter secara harian,
 1. **Registrasi dan login**
    - Akun user dibuat oleh Admin dari menu Customer/User Management; tidak ada registrasi mandiri pada MVP.
    - Admin memasukkan nama, nomor pelanggan, email, nomor handphone, alamat/wilayah, dan meter yang terhubung.
+   - Saat mengaitkan meter, Admin mengetik ID meter dan memilih hasil yang muncul di bawah kolom. Hasil dibatasi pada meter aktif, belum terpasang ke pelanggan lain, dan berada di wilayah pelanggan. Meter milik pelanggan yang sedang diedit tetap muncul.
+   - Bila tidak ada hasil, sistem menjelaskan bahwa meter belum terdaftar atau tidak tersedia di wilayah tersebut; Admin mendaftarkan meter lebih dulu. Pelanggan boleh dibuat tanpa meter dan dihubungkan kemudian.
+   - API wajib memvalidasi kembali ID dan wilayah meter. Pembuatan atau perubahan pelanggan beserta kaitan meter disimpan dalam satu transaksi; benturan pemakaian meter ditolak. Perubahan kaitan dan aktornya masuk audit log.
    - Sistem mengirim undangan atau credential awal ke email user.
    - Pada login pertama, user wajib memverifikasi email menggunakan OTP yang dikirim ke email terdaftar.
    - Setelah email terverifikasi, sistem langsung memaksa user masuk ke Change Password.
    - User harus mengganti password sementara sebelum dapat mengakses beranda.
-   - OTP memiliki masa berlaku, batas percobaan, dan cooldown pengiriman ulang.
    - OTP memiliki masa berlaku, batas percobaan, dan cooldown pengiriman ulang.
 
 2. **Beranda**
@@ -189,6 +192,7 @@ Aplikasi ini menyediakan pemantauan pemakaian air dari flow meter secara harian,
 
 5. **Customer/User Management**
    - Admin dapat membuat akun user baru dan menghubungkan user dengan nomor pelanggan serta flow meter.
+   - Admin hanya dapat mencari meter yang belum dipakai dalam wilayah penugasannya. Saat edit, meter pelanggan saat ini tetap dapat dipilih. Melepas atau mengganti meter tercatat dalam audit log.
    - Admin dapat mengirim ulang undangan/verifikasi email, menonaktifkan akun, membuka detail user, dan mereset status first-login.
    - Admin dapat memicu reset password user secara langsung dari halaman detail user.
    - Saat reset, Admin dapat menetapkan password default sementara sesuai kebijakan password sistem.
@@ -258,11 +262,11 @@ Aplikasi ini menyediakan pemantauan pemakaian air dari flow meter secara harian,
 
 ### Login OTP melalui email
 
-1. User memasukkan identifier.
-2. Sistem memvalidasi akun dan mengirim OTP ke email terdaftar.
+1. User memasukkan email terdaftar dan password.
+2. Sistem memvalidasi akun dan mengirim OTP ke email terdaftar. Untuk login pertama, OTP sekaligus memverifikasi kepemilikan email.
 3. User memasukkan OTP.
-4. Sistem membuat access/refresh session.
-5. OTP tidak disimpan dalam bentuk plaintext dan memiliki expiry.
+4. Sistem membuat sesi. Bila password masih sementara, semua menu selain ganti password dan logout diblokir.
+5. OTP disimpan sebagai HMAC, berlaku 10 menit, hanya dapat dipakai sekali, maksimal lima percobaan, jeda pengiriman ulang 60 detik, dan maksimal lima pengiriman per jam per akun dan tujuan.
 
 ### Reset password
 
@@ -271,7 +275,9 @@ Aplikasi ini menyediakan pemantauan pemakaian air dari flow meter secara harian,
 3. User memasukkan dan memverifikasi OTP.
 4. User memasukkan old password, new password, dan confirm new password.
 5. Sistem memvalidasi seluruh field lalu mengganti password.
-6. Semua sesi aktif dapat diinvalidasi setelah password berhasil diubah.
+6. Sesi lain dicabut setelah password berhasil diubah. Sesi saat ini diperbarui tanpa memasukkan token ke URL.
+
+Jika user tidak mengetahui password lama, alur **lupa sandi** harus dipisah dari perubahan password dalam profil. Desain dan implementasi API lupa sandi tanpa password lama masih menjadi pekerjaan berikutnya; perubahan password profil saat ini memakai OTP dan password lama.
 
 ### First login user
 
@@ -295,7 +301,24 @@ Aplikasi ini menyediakan pemantauan pemakaian air dari flow meter secara harian,
 7. User memasukkan password baru dan confirmation password.
 8. Setelah berhasil, password default tidak dapat digunakan lagi dan flag `must_change_password` dihapus.
 
+### Desain email transaksional
+
+- Jenis email: undangan akun, OTP verifikasi email, OTP login, OTP perubahan password, dan pemberitahuan reset password oleh Admin/Superadmin.
+- Format HTML responsif dan teks biasa. Identitas visual memakai navy `#123342`, teal `#16818a`, latar terang `#f2f6f6`; hierarki teks jelas dan OTP enam digit ditampilkan pada blok tersendiri. Tidak bergantung pada gambar eksternal.
+- Subjek menjelaskan tindakan yang diminta. Isi OTP mencantumkan masa berlaku, sifat sekali pakai, dan petunjuk jika penerima tidak meminta kode. Undangan dan pemberitahuan reset tidak memuat password sementara maupun token.
+- SMTP aktif pada pengembangan lokal; kredensial disimpan hanya dalam `.env` yang diabaikan Git. Sebelum produksi, tetapkan sender/domain resmi, SPF/DKIM/DMARC, monitoring bounce/deliverability, antrean retry, serta uji klien email. Pratinjau desain ada di `docs/email-preview.html`.
+
 ## 8. Data dan Integrasi
+
+### Layanan pelanggan dan SLA
+
+- Tiket memiliki nomor unik, pelanggan, meter terkait bila ada, wilayah, kategori (pembacaan, perangkat, tagihan, pembayaran, lain), prioritas, uraian, status, penanggung jawab CS, dan riwayat tindakan.
+- CS, Admin wilayah, dan Superadmin dapat mencari serta memfilter tiket menurut nomor/nama/nomor pelanggan/ID meter, wilayah, kategori, status, penanggung jawab, dan keterlambatan SLA. CS hanya melihat wilayah penugasannya.
+- Status: Baru → Diproses → Menunggu pelanggan/petugas lapangan → Selesai → Ditutup. Tiket selesai dapat dibuka kembali. Setiap perubahan memerlukan catatan dan tercatat di audit.
+- Penugasan menyimpan identitas serta waktu CS yang menangani. Perubahan penanggung jawab tetap terlihat dalam riwayat. Jawaban untuk pelanggan dibedakan dari catatan internal. Aktor respons pertama dan aktor penyelesaian disimpan tersendiri agar tiket yang dialihkan tidak membuat angka kinerja CS keliru.
+- Rekap kinerja per CS dapat difilter 7, 30, atau 90 hari serta wilayah: tiket aktif yang ditugaskan, respons dan penyelesaian tepat waktu, dan rata-rata jam respons/penyelesaian. Periode respons mengikuti tanggal respons pertama, periode penyelesaian mengikuti tanggal penyelesaian, sementara tiket aktif adalah kondisi saat ini. Kinerja diatribusikan kepada petugas yang melakukan tindakan meski tiket kemudian dialihkan. CS melihat kinerjanya sendiri; Admin wilayah dan Superadmin melihat sesuai cakupan akses.
+- SLA menghitung waktu dari tiket dibuat ke respons pertama yang ditandai sebagai jawaban pelanggan, serta waktu ke penyelesaian. Tampilan menampilkan nama CS, tenggat dan status tepat waktu/terlambat. Aturan sementara demo: respons 4 jam, selesai 24 jam untuk prioritas tinggi atau 48 jam untuk normal, dihitung kalender. Aturan resmi hari kerja dan eskalasi harus disetujui sebelum produksi.
+- Tiket dari aplikasi pelanggan, pemberitahuan otomatis, dan integrasi sistem ticketing eksternal merupakan pekerjaan lanjutan.
 
 Entitas inti: User, Customer Account, Flow Meter Device, Daily Flow Reading, Battery Reading, Invoice, Payment Transaction, Alarm, Admin, Role, Permission, Audit Log, dan OTP Challenge.
 

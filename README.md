@@ -1,6 +1,6 @@
 # AQUA / FLOW
 
-Dashboard web untuk Admin dan Superadmin. Frontend Next.js dan API NestJS dipisah; data demo disimpan langsung di PostgreSQL. Aplikasi pelanggan dan koneksi perangkat produksi belum diaktifkan.
+Dashboard web untuk Admin dan Superadmin. Frontend Next.js dan API NestJS dipisah; data demo disimpan langsung di PostgreSQL. API autentikasi pelanggan tersedia, sedangkan aplikasi pelanggan dan koneksi perangkat produksi belum diaktifkan.
 
 ## Lokasi dan menjalankan proyek
 
@@ -10,7 +10,7 @@ Dashboard web untuk Admin dan Superadmin. Frontend Next.js dan API NestJS dipisa
 - Database demo: `aqua_flow_dev`, role aplikasi: `aqua_flow_dev_app`
 - Konfigurasi API lokal: `apps/api/.env` (diabaikan Git); contoh: `apps/api/.env.example`
 
-Di pgAdmin, tambahkan atau refresh server PostgreSQL dengan host `127.0.0.1`, port `5433`, database `aqua_flow_dev`. Skema aplikasi terdapat di `apps/api/db/001_init.sql` sampai `004_connectivity.sql`.
+Di pgAdmin, tambahkan atau refresh server PostgreSQL dengan host `127.0.0.1`, port `5433`, database `aqua_flow_dev`. Skema aplikasi terdapat di `apps/api/db/001_init.sql` sampai `007_service_sla.sql`.
 
 Persyaratan: Node.js 22+, npm, PostgreSQL 17. Untuk database baru, jalankan migrasi berurutan, lalu seed demo:
 
@@ -20,6 +20,9 @@ psql -h 127.0.0.1 -p 5433 -U aqua_flow_dev_app -d aqua_flow_dev -v ON_ERROR_STOP
 psql -h 127.0.0.1 -p 5433 -U aqua_flow_dev_app -d aqua_flow_dev -v ON_ERROR_STOP=1 -f apps/api/db/002_security.sql
 psql -h 127.0.0.1 -p 5433 -U aqua_flow_dev_app -d aqua_flow_dev -v ON_ERROR_STOP=1 -f apps/api/db/003_audit.sql
 psql -h 127.0.0.1 -p 5433 -U aqua_flow_dev_app -d aqua_flow_dev -v ON_ERROR_STOP=1 -f apps/api/db/004_connectivity.sql
+psql -h 127.0.0.1 -p 5433 -U aqua_flow_dev_app -d aqua_flow_dev -v ON_ERROR_STOP=1 -f apps/api/db/005_operations.sql
+psql -h 127.0.0.1 -p 5433 -U aqua_flow_dev_app -d aqua_flow_dev -v ON_ERROR_STOP=1 -f apps/api/db/006_customer_service.sql
+psql -h 127.0.0.1 -p 5433 -U aqua_flow_dev_app -d aqua_flow_dev -v ON_ERROR_STOP=1 -f apps/api/db/007_service_sla.sql
 npm run seed -w @aqua-flow/api
 npm run dev:api
 ```
@@ -35,6 +38,18 @@ Buka `http://localhost:3000`. API lokal hanya mendengarkan `127.0.0.1:4000`; fro
 ## Hak akses dan keamanan saat ini
 
 Admin memiliki wilayah penugasan wajib. Data pelanggan, meter, gateway, grafik, dan ringkasan disaring di API menurut wilayah. Superadmin mengakses semua wilayah, mengelola akun Admin, menyetujui permintaan hapus, serta meninjau audit aktivitas. Penolakan izin dan akses lintas wilayah ditandai **Perlu tinjau** di audit log; keputusan tinjauan disimpan dengan catatan. Daftar pelanggan, meter, gateway, alarm, serta audit memiliki pencarian dan filter.
+
+Di sidebar Superadmin tersedia [Kelola Admin](http://localhost:3000/manage/admins), [Persetujuan hapus](http://localhost:3000/manage/approvals), dan [Audit aktivitas](http://localhost:3000/manage/audit). Superadmin dapat membuat, mengubah, menonaktifkan, dan mengaktifkan kembali akun Admin; penonaktifan mencabut sesinya dan mempertahankan riwayat audit. Admin mengajukan penghapusan pelanggan dengan alasan, lalu Superadmin memutuskan di halaman persetujuan.
+
+Di [Kelola data](http://localhost:3000/manage), form tambah/edit pelanggan menyediakan pencarian ID meter. Pilihan hanya menampilkan meter aktif yang belum dipakai di wilayah terpilih, ditambah meter pelanggan yang sedang diedit. Jika belum ada meter, daftarkan dulu di tab Meter; pelanggan tetap dapat dibuat tanpa meter. API memvalidasi kaitan meter dan pelanggan dalam transaksi PostgreSQL.
+
+[Alarm](http://localhost:3000/alarms) memiliki filter, detail, catatan tindakan, dan alur akui/selesai dengan audit. [Laporan](http://localhost:3000/reports) menyediakan pembacaan harian/bulanan, filter tanggal/wilayah/meter/status, penanda data yang belum diterima, serta ekspor CSV. Angka saat ini berasal dari seed demo; notifikasi luar dashboard dan ingest perangkat nyata masih dalam pekerjaan tersisa.
+
+[Layanan pelanggan](http://localhost:3000/service) menyediakan daftar tiket aduan, pencarian, filter, penugasan CS, catatan internal/jawaban pelanggan, alur status, riwayat, indikator SLA, dan rekap kinerja per CS untuk 7/30/90 hari. Role CS hanya bisa membuka modul ini di wilayah tugasnya dan hanya melihat kinerjanya sendiri. Superadmin dapat membuat akun CS dari Kelola Admin; akun demo lokal `cs@demo.local` menggunakan password `CsDemo!2026`. SLA demo dihitung kalender: respons pertama 4 jam, penyelesaian 24 jam untuk prioritas tinggi dan 48 jam untuk normal. Nama CS, waktu penugasan, aktor respons pertama, aktor penyelesaian, tenggat, dan waktu selesai dicatat agar pengalihan tiket tidak mengaburkan atribusi. Pengiriman jawaban/notifikasi ke aplikasi pelanggan serta aturan hari kerja belum tersedia.
+
+Admin dapat mengirim undangan dan mengatur password sementara pelanggan dari halaman Kelola data. Pelanggan melakukan verifikasi email memakai OTP, lalu wajib mengganti password. Reset oleh Admin mencabut sesi lama dan kembali mewajibkan ganti password. Email hanya memuat undangan atau pemberitahuan perubahan akses; password sementara diberikan Admin lewat kanal yang aman. Tinjau pratinjau [OTP](docs/email-preview.html), [undangan](docs/email-invite-preview.html), dan [reset](docs/email-reset-preview.html). Perbarui ketiganya dengan `npx tsx --tsconfig apps/api/tsconfig.json scripts/generate-email-preview.ts`.
+
+Konfigurasi SMTP lokal berada di `apps/api/.env`, diabaikan oleh Git. `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_PASS`, `MAIL_FROM`, dan `OTP_PEPPER` wajib diisi agar OTP berfungsi. `MAIL_MODE=dev` hanya untuk uji lokal dan tidak mengirim email; mode ini ditolak di produksi. SMTP lokal saat ini memakai konfigurasi yang diverifikasi dari proyek ticketing, tanpa menyalin kredensial ke repositori. Login staf produksi selalu meminta OTP email; `STAFF_OTP_REQUIRED=true` dapat mengaktifkannya di lokal.
 
 Satu wilayah dapat memiliki banyak gateway. Model data mendukung LoRaWAN ke gateway dengan backhaul Ethernet atau LTE/SIM, serta meter LTE langsung. Data SIM yang tampil hanya empat digit terakhir ICCID; koneksi LTE nyata belum aktif.
 
