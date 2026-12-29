@@ -9,7 +9,7 @@
 
 ## 1. Ringkasan Produk
 
-Aplikasi ini menyediakan pemantauan pemakaian air dari flow meter secara harian, akses pembayaran tagihan PDAM, serta dashboard operasional untuk memantau kondisi perangkat dan pelanggan. Data flow meter diperbarui satu kali sehari. Sistem juga memantau level baterai perangkat dan mengirim alarm kepada admin ketika baterai berada di bawah ambang batas.
+Aplikasi ini menyediakan pemantauan pemakaian air dari flow meter secara harian, akses pembayaran tagihan PDAM, serta dashboard operasional untuk memantau kondisi perangkat dan pelanggan. Rencana perangkat mengirim dua pembacaan per hari: sekitar pukul 02.00 WIB dan 06.00 WIB. Jika keduanya berisi angka total meter kumulatif yang sama, selisih 02.00–06.00 menunjukkan pemakaian pada interval dini hari, sedangkan selisih 06.00–06.00 berikutnya menunjukkan total harian. Format payload perlu dikonfirmasi dengan vendor. Sistem juga memantau level baterai perangkat dan mengirim alarm kepada admin ketika baterai berada di bawah ambang batas.
 
 ## 2. Tujuan dan Sasaran
 
@@ -41,12 +41,14 @@ Aplikasi ini menyediakan pemantauan pemakaian air dari flow meter secara harian,
 
 - Data flow real-time per menit. Fitur ini ditunda setelah MVP dan akan dipertimbangkan pada fase pengembangan berikutnya.
 - Prediksi kebocoran berbasis machine learning.
+- Indikasi pemakaian air tinggi yang menetap berdasarkan aturan pada bagian 6.3; aktif untuk pelanggan hanya sesudah uji diam-diam dengan data lapangan.
 - Integrasi multi-provider pembayaran sebelum provider dipilih.
 - Dukungan multi-kota/PDAM sebelum struktur tarif dan wilayah ditentukan.
 
 ### Batasan MVP terkait frekuensi data
 
-- MVP hanya menampilkan data flow yang diperbarui satu kali sehari.
+- Rencana MVP menerima dua pembacaan terjadwal per hari, sekitar 02.00 dan 06.00 WIB. Toleransi keterlambatan dan jam aktual mengikuti konfigurasi perangkat/kontrak vendor. Keberhasilan satu kiriman tidak boleh menutupi kiriman lain yang hilang.
+- Jika payload adalah angka kumulatif yang sebanding, ringkasan harian dihitung dari dua pembacaan 06.00 berturutan. Pemakaian dini hari dihitung dari 02.00 sampai 06.00 pada tanggal yang sama. Jika salah satu titik tidak tersedia, interval tersebut ditandai belum dapat dihitung, bukan bernilai 0.
 - Sistem wajib menampilkan timestamp pembaruan terakhir agar user dan admin mengetahui kesegaran data.
 - Arsitektur ingestion tetap disiapkan agar pada fase berikutnya dapat mendukung data real-time per menit tanpa mengubah modul mobile secara besar-besaran.
 - Tidak ada klaim atau label “real-time” pada UI MVP.
@@ -161,19 +163,20 @@ Aplikasi ini menyediakan pemantauan pemakaian air dari flow meter secara harian,
 2. **Monitoring perangkat**
    - Daftar perangkat dengan user, lokasi, last sync, flow terakhir, level baterai, dan status koneksi.
    - Detail perangkat menampilkan histori flow, histori baterai, histori sinkronisasi, dan alarm terkait.
+   - Setelah integrasi dua slot aktif, detail menampilkan pembacaan 02.00 dan 06.00 beserta waktu aktualnya, grafik pemakaian harian, dan grafik pemakaian 02.00–06.00. Slot yang hilang ditandai jelas; total 02.00–06.00 tidak boleh disamakan dengan total harian.
    - Jika payload perangkat menyertakan suhu air, tampilkan nilai dalam °C beserta waktu pembacaan; jika tidak tersedia, tampilkan “Tidak tersedia”, bukan 0 °C.
-   - Jika gateway atau LoRaWAN Network Server menyediakan RSSI dan SNR uplink, tampilkan RSSI dalam dBm dan SNR dalam dB beserta sumber serta waktu paket terakhir. Nilai ini tidak boleh diberi label real-time karena pembacaan MVP hanya sekali sehari.
+   - Jika gateway atau LoRaWAN Network Server menyediakan RSSI dan SNR uplink, tampilkan RSSI dalam dBm dan SNR dalam dB beserta sumber serta waktu paket terakhir. Nilai ini tidak boleh diberi label real-time karena pembacaan MVP terjadwal dua kali sehari.
    - Ringkasan admin memuat tren suhu dan RSSI dari perangkat yang melaporkan variabel tersebut, distribusi baterai, keberhasilan pembacaan per wilayah, volume harian, komposisi alarm, dan daftar prioritas tindakan. Setiap grafik menunjukkan cakupan sampel dan waktu data.
 
 2a. **Konfigurasi integrasi perangkat**
-   - Halaman khusus menampilkan status integrasi, pilihan jalur API vendor perangkat atau LoRaWAN Network Server, identitas Gateway EUI dan Device EUI, wilayah, jadwal pembacaan harian, serta pemetaan field telemetri.
+   - Halaman khusus menampilkan status integrasi, pilihan jalur API vendor perangkat atau LoRaWAN Network Server, identitas Gateway EUI dan Device EUI, wilayah, jadwal pembacaan 02.00/06.00 WIB, serta pemetaan field telemetri.
    - Satu wilayah dapat memiliki banyak gateway. Setiap gateway memiliki EUI unik, wilayah, status, jumlah meter terhubung, dan jenis backhaul. Penempatan beberapa gateway dalam satu wilayah ditujukan untuk menjangkau lokasi yang tersebar.
    - Alur yang didukung secara model data: meter LoRaWAN → gateway → server melalui Ethernet atau LTE/SIM; atau meter LTE langsung → server jika perangkat mendukung modem seluler. Meter LTE langsung tidak dipetakan ke gateway.
    - Dashboard hanya menyimpan metadata operator dan empat digit terakhir ICCID untuk identifikasi SIM. Nomor SIM lengkap, PIN, password APN, dan kredensial operator disimpan di sistem rahasia server bila memang diperlukan; jangan dicantumkan di URL atau log.
    - Admin hanya dapat mengelola gateway dan meter dalam wilayahnya. Pemetaan meter-pelanggan-gateway harus memiliki wilayah yang sama; Superadmin dapat memantau seluruhnya.
    - Manual operasional Comcore yang tersedia menjelaskan pengelolaan gateway dan meter di platform, tetapi tidak memuat endpoint, skema autentikasi, format payload, maupun webhook API. Jalur integrasi produksi baru dapat diaktifkan setelah kontrak teknis resmi vendor diperoleh dan diuji.
    - API key/token disimpan hanya di backend secret manager, tidak di browser atau database dalam bentuk plaintext. Perubahan koneksi produksi dibatasi untuk Superadmin dan dicatat dalam audit log.
-   - Ingestion menerima identitas meter, timestamp, volume kumulatif/harian sesuai definisi vendor, baterai, suhu bila didukung, dan RSSI/SNR bila tersedia dari gateway/LNS. Sistem menangani retry, idempotency, keterlambatan data, zona waktu WIB, dan alarm data hilang.
+   - Ingestion menerima identitas meter, timestamp, volume kumulatif/harian sesuai definisi vendor, baterai, suhu bila didukung, dan RSSI/SNR bila tersedia dari gateway/LNS. Simpan kedua pembacaan mentah 02.00/06.00; jangan hanya menyimpan agregat harian. Sistem menangani retry, idempotency, keterlambatan data, zona waktu WIB, dan alarm data hilang per slot jadwal.
    - Jika integrasi belum aktif, UI wajib menandai data simulasi atau belum terhubung secara jelas; tidak boleh menyajikan angka simulasi seolah data lapangan.
 
 3. **Alarm baterai**
@@ -224,6 +227,19 @@ Aplikasi ini menyediakan pemantauan pemakaian air dari flow meter secara harian,
    - Admin tidak perlu memverifikasi bukti transfer manual.
    - Admin tidak dapat mengubah status berhasil secara manual; koreksi hanya melalui proses rekonsiliasi resmi dengan audit trail.
    - Sistem menyediakan rekonsiliasi antara transaksi internal, callback provider, dan settlement report.
+
+### 6.3 Indikasi pemakaian tinggi dan kemungkinan kebocoran air (fase setelah MVP)
+
+Konsep ini mengacu pada dokumen `16-leak-alert-framework.md` dan skrip contoh `leak_alert.py` yang diberikan pemilik produk. Keduanya semula memakai satu pembacaan pagi per hari; rencana dua pembacaan sekitar 02.00/06.00 WIB menambah sinyal pemakaian dini hari yang harus dirancang dan diuji tersendiri. Fitur **tidak menyatakan kebocoran terdeteksi atau tidak ada kebocoran**. Keluaran hanya menunjukkan kenaikan pemakaian yang menetap dan meminta pelanggan memeriksa penyebabnya. Ini adalah aturan statistik dari data terjadwal, bukan prediksi machine learning atau pemantauan langsung.
+
+1. **Masukan dan mutu data.** Dua pembacaan per meter per tanggal, sekitar 02.00 dan 06.00 WIB. Jika keduanya adalah angka total kumulatif dengan satuan yang sama, pemakaian dini hari = pembacaan 06.00 − pembacaan 02.00 pada tanggal yang sama; pemakaian harian = pembacaan 06.00 tanggal berikutnya − pembacaan 06.00 hari ini. Simpan pembacaan asli, waktu aktual, slot jadwal, nilai turunan, dan penanda kualitas/estimasi. Untuk aturan harian A/B, jika 1–3 tanggal pagi terlewat, bagi selisih kumulatif rata ke jumlah hari yang tercakup dan tandai sebagai estimasi; jika lebih dari 3 hari terlewat, jeda sampai 14 hari baru yang valid. **Jangan estimasi pemakaian dini hari dari total harian** jika salah satu pembacaan 02.00/06.00 hilang. Pembacaan turun, duplikat, penggantian meter, atau reset penghitung masuk peninjauan data; jangan diperlakukan sebagai pemakaian negatif atau alarm kebocoran.
+2. **Pemakaian biasa.** Acuan adalah median hingga 56 hari sebelum jendela 14 hari terakhir. Rumah baru berstatus **Mempelajari pola** sampai memiliki 42 hari riwayat; pada saat itu acuan awal memakai 28 hari sebelum jendela 14 hari, lalu bertambah sampai 56 hari ketika riwayat mencukupi. Acuan per meter/pelanggan disimpan bersama tanggal perhitungan dan jumlah hari yang dipakai. Saat indikasi masih terbuka, acuan dibekukan agar hari tinggi tidak dianggap biasa.
+3. **Aturan awal.** A: minimal 13 dari 14 hari terakhir memiliki pemakaian ≥ median + 100 liter per hari. B: 3 hari berturut-turut memiliki pemakaian ≥ `max(2 × median, median + 500 liter)` per hari. Ambang ini adalah nilai uji awal, bukan ambang resmi. Periode dan sampel estimasi harus terlihat oleh petugas; dampak estimasi terhadap akurasi perlu diukur pada uji diam-diam.
+   - **Sinyal dini hari terpisah.** Simpan selisih 02.00–06.00 sebagai liter per 4 jam beserta durasi aktual; bandingkan dengan kebiasaan pada interval waktu yang sama setelah riwayat malam memadai. Konsumsi rumah tidak selalu nol ketika penghuni tidur (misalnya tangki, toilet, mesin cuci, penghuni terjaga). Pola kenaikan pada beberapa dini hari berturut-turut dapat menaikkan prioritas pemeriksaan, tetapi ambang jumlah liter, jumlah malam, dan toleransi jam kirim harus ditentukan lewat pilot; jangan menerapkan ambang A/B harian langsung pada interval 4 jam. Jika rentang waktu terlalu berbeda dari jadwal atau salah satu pembacaan hilang, statusnya **Data dini hari belum cukup**.
+4. **Siklus indikasi.** Buka satu indikasi per meter saat aturan A atau B terpenuhi; simpan aturan pemicu, median beku, tanggal mulai, kelebihan liter per hari, serta jejak pembacaan. Jangan mengirim pesan berulang selama indikasi sama terbuka. Tutup ketika kedua aturan tidak lagi berlaku. Jika masih terbuka setelah 30 hari, pindahkan ke status **Belum terselesaikan**, pertahankan riwayat untuk tindak lanjut petugas, dan jangan langsung membuka indikasi baru dari data yang sama. Konsep sumber mengusulkan belajar ulang dari 14 hari sebelum indikasi; aturan detail jeda dan perhitungan ulang harus dipastikan dalam pilot agar kenaikan berkepanjangan tidak dinormalisasi diam-diam.
+5. **Dashboard Admin/Superadmin.** Daftar terpisah dari alarm baterai dan gangguan perangkat, berlabel **Pemakaian lebih tinggi; penyebab belum diketahui**. Tampilkan pelanggan/meter, wilayah, aturan A/B, pemakaian biasa, 14 hari terakhir, kelebihan liter per hari, lama indikasi, mutu data, jawaban pelanggan, dan status tindak lanjut. Sediakan pencarian, filter, dan urutkan kelebihan liter terbesar lebih dulu. Admin hanya melihat wilayahnya; tindakan dan perubahan aturan tercatat dalam audit.
+6. **Aplikasi pelanggan.** Setelah pilot disetujui, tampilkan satu pemberitahuan per indikasi dan pertanyaan apakah ada tamu atau perubahan kebiasaan. Contoh A: “Pemakaian air lebih tinggi dari biasanya selama 2 minggu terakhir. Jika tidak ada perubahan di rumah, mohon periksa.” Contoh B: “Pemakaian air jauh lebih tinggi dari biasanya selama 3 hari. Mohon periksa hari ini.” Jika sinyal dini hari digunakan, sebutkan intervalnya secara tepat, misalnya “Pemakaian pukul 02.00–06.00 lebih tinggi dari kebiasaan”; jangan menyebut pemakaian sepanjang malam. Tanpa indikasi, gunakan “Tidak ada kenaikan pemakaian yang tidak biasa.” Jangan memakai frasa “kebocoran terdeteksi” atau “tidak ada kebocoran”. Panduan dapat menjelaskan pemeriksaan fisik keran, tangki, toilet, dan meter selama 30 menit; dua pembacaan terjadwal aplikasi tidak dapat membuktikan hasil pemeriksaan 30 menit.
+7. **Batas kemampuan dan peluncuran.** Kebocoran sangat kecil (sekitar 5 liter/jam atau kurang), kebocoran yang sudah ada sebelum riwayat terbentuk, dan perubahan kebiasaan dapat luput atau memicu salah alarm. Jalankan mode diam-diam pada data nyata, ukur false alert/temuan petugas dan efek hari estimasi, lalu kalibrasi ambang serta copy bersama operator PDAM sebelum pemberitahuan pelanggan diaktifkan.
 
 ## 7. Alur Autentikasi dan Keamanan
 
@@ -324,7 +340,7 @@ Entitas inti: User, Customer Account, Flow Meter Device, Daily Flow Reading, Bat
 
 Integrasi yang dibutuhkan:
 
-- API atau gateway penerimaan data flow meter harian.
+- API atau gateway penerimaan dua pembacaan flow meter terjadwal per hari.
 - Service email OTP.
 - Push notification service untuk alarm.
 - Payment gateway/kanal pembayaran PDAM.
@@ -332,7 +348,7 @@ Integrasi yang dibutuhkan:
 
 ## 9. Non-Functional Requirements
 
-- Data flow harian tersedia setelah proses ingestion sukses dan menampilkan timestamp update.
+- Data flow harian dan interval 02.00–06.00 tersedia setelah pasangan pembacaan yang diperlukan berhasil diingest, dengan timestamp aktual tiap titik.
 - Semua endpoint memakai HTTPS. Dashboard web memakai cookie sesi server; mobile kelak memakai token yang dikirim di header, tidak pernah di URL.
 - Data sensitif dienkripsi saat transit dan saat tersimpan sesuai kebijakan keamanan.
 - Rate limit untuk OTP dan login, serta audit log untuk aktivitas administratif.
@@ -344,6 +360,7 @@ Integrasi yang dibutuhkan:
 
 - User dapat login dengan OTP yang valid dan ditolak jika expired/salah melebihi batas.
 - User dapat melihat flow harian beserta waktu pembaruan terakhir.
+- Jika perangkat mengirim kedua titik, User dapat membedakan pemakaian harian dan pemakaian 02.00–06.00; titik yang hilang tidak ditampilkan sebagai pemakaian nol.
 - User dapat menyelesaikan pembayaran tanpa mengunggah bukti transfer dan menerima status otomatis dari gateway.
 - Sebelum user menyetujui pembayaran, layar menunjukkan nominal resmi hasil inquiry, periode, jatuh tempo, biaya/denda yang tersedia, biaya kanal (jika ada), dan total yang akan dibayar.
 - Nominal pada alur pembayaran tidak dihitung dari grafik flow meter; kegagalan inquiry tidak menghasilkan nominal perkiraan yang dapat dibayar.
@@ -363,8 +380,8 @@ Integrasi yang dibutuhkan:
 
 ## 11. KPI Awal
 
-- Persentase perangkat yang berhasil mengirim data harian.
-- Persentase data harian tersedia sesuai SLA.
+- Persentase perangkat yang berhasil mengirim pembacaan 02.00 dan 06.00 secara terpisah.
+- Persentase data harian dan interval 02.00–06.00 yang tersedia sesuai SLA.
 - Waktu rata-rata dari baterai rendah sampai alarm ditangani.
 - Tingkat keberhasilan pembayaran.
 - Jumlah login/reset password gagal karena OTP.
@@ -379,7 +396,8 @@ Integrasi yang dibutuhkan:
 5. Provider inquiry/tagihan dan payment gateway PAM JAYA yang memiliki otorisasi, cakupan produk, SLA, sandbox, serta callback/webhook; verifikasi dukungan inquiry nama, golongan, periode, breakdown denda/biaya, void/refund, rekonsiliasi, dan receipt.
 6. Apakah biller memberikan tarif/breakdown rinci atau hanya total tagihan, serta perlakuan biaya kanal dan denda.
 7. Wilayah akses admin dan struktur organisasi PDAM.
-8. SLA data flow harian dan kebijakan retensi histori.
+8. SLA dua slot data (02.00/06.00), toleransi keterlambatan, dan kebijakan retensi histori.
+9. Konfirmasi vendor bahwa kedua kiriman memakai penghitung kumulatif yang sebanding; pastikan satuan, waktu perangkat, toleransi jadwal, dan daya tahan baterai untuk dua uplink sehari.
 
 ## 13. Rekomendasi Tech Stack
 
