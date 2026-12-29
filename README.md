@@ -10,7 +10,7 @@ Dashboard web untuk Admin dan Superadmin. Frontend Next.js dan API NestJS dipisa
 - Database demo: `aqua_flow_dev`, role aplikasi: `aqua_flow_dev_app`
 - Konfigurasi API lokal: `apps/api/.env` (diabaikan Git); contoh: `apps/api/.env.example`
 
-Di pgAdmin, tambahkan atau refresh server PostgreSQL dengan host `127.0.0.1`, port `5433`, database `aqua_flow_dev`. Skema aplikasi terdapat di `apps/api/db/001_init.sql` sampai `007_service_sla.sql`.
+Di pgAdmin, tambahkan atau refresh server PostgreSQL dengan host `127.0.0.1`, port `5433`, database `aqua_flow_dev`. Skema aplikasi terdapat di `apps/api/db/001_init.sql` sampai `008_meter_samples.sql`.
 
 Persyaratan: Node.js 22+, npm, PostgreSQL 17. Untuk database baru, jalankan migrasi berurutan, lalu seed demo:
 
@@ -23,6 +23,7 @@ psql -h 127.0.0.1 -p 5433 -U aqua_flow_dev_app -d aqua_flow_dev -v ON_ERROR_STOP
 psql -h 127.0.0.1 -p 5433 -U aqua_flow_dev_app -d aqua_flow_dev -v ON_ERROR_STOP=1 -f apps/api/db/005_operations.sql
 psql -h 127.0.0.1 -p 5433 -U aqua_flow_dev_app -d aqua_flow_dev -v ON_ERROR_STOP=1 -f apps/api/db/006_customer_service.sql
 psql -h 127.0.0.1 -p 5433 -U aqua_flow_dev_app -d aqua_flow_dev -v ON_ERROR_STOP=1 -f apps/api/db/007_service_sla.sql
+psql -h 127.0.0.1 -p 5433 -U aqua_flow_dev_app -d aqua_flow_dev -v ON_ERROR_STOP=1 -f apps/api/db/008_meter_samples.sql
 npm run seed -w @aqua-flow/api
 npm run dev:api
 ```
@@ -43,7 +44,7 @@ Di sidebar Superadmin tersedia [Kelola Admin](http://localhost:3000/manage/admin
 
 Di [Kelola data](http://localhost:3000/manage), form tambah/edit pelanggan menyediakan pencarian ID meter. Pilihan hanya menampilkan meter aktif yang belum dipakai di wilayah terpilih, ditambah meter pelanggan yang sedang diedit. Jika belum ada meter, daftarkan dulu di tab Meter; pelanggan tetap dapat dibuat tanpa meter. API memvalidasi kaitan meter dan pelanggan dalam transaksi PostgreSQL.
 
-[Alarm](http://localhost:3000/alarms) memiliki filter, detail, catatan tindakan, dan alur akui/selesai dengan audit. [Laporan](http://localhost:3000/reports) menyediakan pembacaan harian/bulanan, filter tanggal/wilayah/meter/status, penanda data yang belum diterima, serta ekspor CSV. Angka saat ini berasal dari seed demo; notifikasi luar dashboard dan ingest perangkat nyata masih dalam pekerjaan tersisa. Rencana data perangkat telah diperbarui menjadi dua pembacaan sekitar 02.00 dan 06.00 WIB untuk memisahkan total harian dari pemakaian dini hari; skema dan tampilan demo saat ini masih berbasis agregat harian.
+[Alarm](http://localhost:3000/alarms) memiliki filter, detail, catatan tindakan, dan alur akui/selesai dengan audit. [Laporan](http://localhost:3000/reports) menyediakan pembacaan harian/bulanan, filter tanggal/wilayah/meter/status, penanda data yang belum diterima, serta ekspor CSV. Angka saat ini berasal dari seed demo; notifikasi luar dashboard dan ingest perangkat nyata masih dalam pekerjaan tersisa. [Detail meter](http://localhost:3000/meters/FM-20481) menampilkan pembacaan kumulatif contoh 02.00/06.00, pemakaian interval dini hari, total harian dari pasangan 06.00 berturutan, dan evaluasi pola read-only khusus Admin. API `GET /api/v1/admin/meters/:id/intervals` menerapkan cakupan wilayah, menampilkan nilai kosong jika pasangan tidak lengkap, serta menghitung status **Mempelajari pola / Dijeda / Normal / Perlu tinjau** dari aturan harian A/B. Dengan tujuh hari demo, status masih Mempelajari pola; minimal 42 hari diperlukan. Evaluasi ini tidak membuat alarm atau mengirim pesan pelanggan. Halaman integrasi menyediakan draft dua jadwal; data perangkat nyata dan deteksi kebocoran otomatis belum terhubung. Uji logika dengan `npx tsx --test apps/api/src/usage-pattern.test.ts`.
 
 [Layanan pelanggan](http://localhost:3000/service) menyediakan daftar tiket aduan, pencarian, filter, penugasan CS, catatan internal/jawaban pelanggan, alur status, riwayat, indikator SLA, dan rekap kinerja per CS untuk 7/30/90 hari. Role CS hanya bisa membuka modul ini di wilayah tugasnya dan hanya melihat kinerjanya sendiri. Superadmin dapat membuat akun CS dari Kelola Admin; akun demo lokal `cs@demo.local` menggunakan password `CsDemo!2026`. SLA demo dihitung kalender: respons pertama 4 jam, penyelesaian 24 jam untuk prioritas tinggi dan 48 jam untuk normal. Nama CS, waktu penugasan, aktor respons pertama, aktor penyelesaian, tenggat, dan waktu selesai dicatat agar pengalihan tiket tidak mengaburkan atribusi. Pengiriman jawaban/notifikasi ke aplikasi pelanggan serta aturan hari kerja belum tersedia.
 

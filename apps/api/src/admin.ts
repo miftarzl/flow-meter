@@ -7,6 +7,8 @@ import { z } from "zod";
 import { Db } from "./db";
 import { clearSessionCookie, hashToken, newSessionToken, readSession, setSessionCookie } from "./security";
 import { EmailOtp } from "./email";
+import { deriveMeterIntervals, type MeterSample } from "./meter-intervals";
+import { evaluateUsagePattern } from "./usage-pattern";
 
 type Staff = { id: string; email: string; display_name: string; role: "admin" | "superadmin" | "cs"; area_scope: string | null; active: boolean; password_hash: string; failed_attempts: number; locked_until: Date | null; force_password_change: boolean };
 type AuthedRequest = Request & { staff: Staff; sessionHash: string };
@@ -190,6 +192,13 @@ export class AdminController {
     return {id,status:"resolved"};
   }
   @Get("meters") async listMeters(@Req() req: AuthedRequest) { return { items: await this.meters(req.staff) }; }
+  @Get("meters/:id/intervals") async meterIntervals(@Req() req: AuthedRequest,@Param("id") id:string) {
+    const [meter]=await this.db.query<{area:string}>("SELECT area FROM meters WHERE id=$1 AND active=true",[id]);
+    if(!meter)throw new NotFoundException("Meter tidak ditemukan");
+    await this.checkArea(req.staff,meter.area);
+    const samples=await this.db.query<MeterSample>("SELECT reading_date::text AS reading_date,slot,measured_at,cumulative_m3,source FROM meter_samples WHERE meter_id=$1 ORDER BY reading_date DESC,slot DESC LIMIT 220",[id]);
+    return {meterId:id,mode:"demo",schedule:["02:00","06:00"],items:deriveMeterIntervals(samples),analysis:evaluateUsagePattern(samples)};
+  }
   @Get("customers") async listCustomers(@Req() req: AuthedRequest) {
     const rows=await this.db.query<any>("SELECT c.*,m.id AS meter_id FROM customers c LEFT JOIN meters m ON m.customer_id=c.id AND m.active=true WHERE ($1::text IS NULL OR c.area=$1) ORDER BY c.created_at,c.id",[req.staff.role === "superadmin" ? null : req.staff.area_scope]);
     const meters=await this.meters(req.staff);

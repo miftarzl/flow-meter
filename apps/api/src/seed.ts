@@ -50,6 +50,28 @@ async function run() {
   };
   for (const [id,values] of Object.entries(readings)) for(let i=0;i<7;i++) await db.query("INSERT INTO daily_readings(meter_id,reading_date,volume_m3) VALUES($1,$2,$3) ON CONFLICT DO NOTHING",[id,`2026-12-${16+i}`,values[i]]);
 
+  const overnight: Record<string,number[]> = {
+    "FM-20481":[0.05,0.06,0.04,0.07,0.09,0.12,0.15],
+    "FM-20477":[0.08,0.08,0.11,0.09,0.12,0.07,0.10],
+    "FM-20312":[0.02,0.03,0.02,0.04,0.03,0.02,0.02],
+    "FM-20509":[0.04,0.05,0.04,0.06,0.05,0.04,0.05],
+    "FM-20514":[0.05,0.04,0.06,0.05,0.04,0.05,0.06],
+  };
+  for(const [id,values] of Object.entries(readings)) {
+    let cumulative=({"FM-20481":1000,"FM-20477":2000,"FM-20312":3000,"FM-20509":4000,"FM-20514":5000} as Record<string,number>)[id];
+    await db.query("INSERT INTO meter_samples(meter_id,reading_date,slot,measured_at,cumulative_m3,source) VALUES($1,'2026-12-15','06:00','2026-12-15T06:00:00+07:00',$2,'demo') ON CONFLICT DO NOTHING",[id,cumulative.toFixed(3)]);
+    for(let i=0;i<values.length;i++) {
+      const day=`2026-12-${16+i}`;
+      if(values[i]===null) {
+        if(id==="FM-20514"&&i===6) await db.query("INSERT INTO meter_samples(meter_id,reading_date,slot,measured_at,cumulative_m3,source) VALUES($1,$2,'02:00',$3,$4,'demo') ON CONFLICT DO NOTHING",[id,day,`${day}T02:00:00+07:00`,(cumulative+0.2).toFixed(3)]);
+        continue;
+      }
+      cumulative+=values[i] as number;
+      for(const [slot,total] of ([ ["02:00",cumulative-overnight[id][i]], ["06:00",cumulative] ] as const))
+        await db.query("INSERT INTO meter_samples(meter_id,reading_date,slot,measured_at,cumulative_m3,source) VALUES($1,$2,$3,$4,$5,'demo') ON CONFLICT DO NOTHING",[id,day,slot,`${day}T${slot}:00+07:00`,total.toFixed(3)]);
+    }
+  }
+
   for(const row of [
     ["demo-alarm-battery","FM-20312","Jakarta Timur","low_battery","critical","Baterai meter 18%","2026-12-20T06:00:00+07:00"],
     ["demo-alarm-signal","FM-20477","Jakarta Selatan","weak_signal","warning","RSSI meter -112 dBm","2026-12-22T06:08:00+07:00"],
